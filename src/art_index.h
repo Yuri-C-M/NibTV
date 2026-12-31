@@ -1,0 +1,4 @@
+#pragma once
+struct ArtInfo { const char *theme, *title; };
+static const ArtInfo ART[] = {{"retro-82","The journey"},{"kanagawa","Kanagawa"},{"ethereal","Cosmic"},{"everforest","Tree tops"},{"gruvbox","Leaves"},{"hackerman","Synth scape"},{"jade-horse","Carved jade horse"},{"last-horizon","New horizons"},{"lupine","Cherry blossom bokeh"},{"matte-black","Ship at sea"},{"nord","Black moon"},{"retro-82","The forgotten boat"},{"retro-82","In the groove"},{"retro-82","Dusk guardian"},{"retro-82","Gateway"},{"retro-82","Zen boat"},{"retro-82","Abstract pyramids"},{"retro-82","Glitter glass"},{"ristretto","Industrial moon"},{"starship","Flight14 dawn"},{"tokyo-night","Liftoff"},{"tokyo-night","Winding road"},{"tokyo-night","Quattro"},{"tokyo-night","Swirl buck"}};
+static const int ART_COUNT = 24;

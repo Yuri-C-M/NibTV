@@ -1,0 +1,7 @@
+.pio/
+.venv/
+__pycache__/
+*.bin
+# cut from the installed Omarchy wallpapers by tools/crop_art.py
+art/
+preview.png
