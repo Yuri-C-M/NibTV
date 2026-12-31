@@ -6,6 +6,8 @@ session works, waves when it needs a reply and sleeps when the plan runs out.
 
 ![Screens](docs/screens.png)
 
+**[Install it from your browser](https://yuri-c-m.github.io/NibTV/)** (Chrome or Edge), or build it yourself below.
+
 ## What you need
 
 - An NM-TV-154: classic ESP32, 4 MB flash, 240x240 ST7789, one touch pad, CH340 USB.
@@ -47,9 +49,8 @@ wallpapers are never included.
     python3 tools/make_web.py              # build it
     python3 -m http.server -d web 8000     # then open http://localhost:8000
 
-To publish it with GitHub Pages, set Pages to "GitHub Actions" in the repository settings and
-run the **Browser installer** workflow. The page only appears when you do both, and a Pages
-site is public.
+The published page at <https://yuri-c-m.github.io/NibTV/> is built by the **Browser installer**
+workflow, run by hand after a release.
 
 ## Using it
 

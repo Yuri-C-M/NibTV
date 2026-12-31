@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (not yet released)
+## 1.0.0 (2026-12-31)
 
 - Sessions, Nursery, Desk, Hop, Stack, Frame and Settings screens on the NM-TV-154
 - Eleven built-in colour themes, or the desktop's own colours; themes draw their own desk scenery
