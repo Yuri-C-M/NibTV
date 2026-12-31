@@ -42,7 +42,8 @@
     <h2>2. Install Nib</h2>
     <label><input type="checkbox" id="skip"> I already have a backup, or I do not want one</label>
     <button id="install" disabled>Install</button>
-    <p class="muted">Installing again later keeps your pets, scores and Wi-Fi settings.</p>
+    <p class="muted">Installing again later keeps your pets, scores and Wi-Fi settings. The first install erases the
+       settings the miner firmware saved on the board.</p>
   </section>
   <section>
     <h2>Go back to the old firmware</h2>
@@ -55,9 +56,11 @@
   <section>
     <h2>After installing</h2>
     <p>The board shows its screens straight away. To show your sessions on it, a small program has to run on your computer (Linux):
-       download the project and run <code>./setup.sh install</code>. The README has the details.</p>
+       download <a href="https://github.com/Yuri-C-M/NibTV">the project</a> and run <code>./setup.sh</code> then
+       <code>./setup.sh install</code>. The README has the details.</p>
   </section>
-  <p class="muted">Flashing runs entirely in your browser. Nothing is uploaded.</p>
+  <p class="muted">Flashing runs entirely in your browser. Nothing is uploaded.
+     <a href="THIRD_PARTY.md">Third-party software</a>.</p>
 </main>
 <script type="module" src="flash.js"></script>
 </body>

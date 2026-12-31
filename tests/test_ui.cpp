@@ -57,8 +57,12 @@ int main() {
   b.host.rx = b.now - 1000;
   assert(!b.asleep());
   b.host.rx = 0;
-  b.press();
-  assert(!b.asleep());
+  b.screen = S_HOP;
+  tap(b);  // wakes the screen and nothing else
+  assert(!b.asleep() && b.hop.state == Hop::READY);
+  tap(b);
+  assert(b.hop.state == Hop::RUN);
+  b.screen = S_STATUS, b.hop.state = Hop::READY;
   b.now += 301000;
   b.set.sleep = 0;
   assert(!b.asleep());

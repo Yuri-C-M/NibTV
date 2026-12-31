@@ -39,7 +39,8 @@ struct WifiLink {
     configured = ssid.length() && prefs.getBytes("key", key, 32) == 32;
     if (!configured) return;
     for (auto &b : in)
-      if (!b) b = (uint8_t *)malloc(MAX + 1);
+      if (!b && !(b = (uint8_t *)malloc(MAX + 1))) configured = false;
+    if (!configured) return;
     uint64_t mac = ESP.getEfuseMac();
     snprintf(name, sizeof name, "nib-%02x%02x", (unsigned)(mac >> 32) & 255, (unsigned)(mac >> 40) & 255);
     WiFi.persistent(false);

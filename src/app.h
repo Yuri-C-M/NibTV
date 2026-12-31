@@ -23,7 +23,7 @@ struct App {
   int page = 0;  // which three sessions the list shows
   uint32_t pagedAt = 0;
   float hold = 0;  // 0..1 towards changing screen
-  bool dirty = false;
+  bool dirty = false, waking = false;
 
   App() {
     static const uint32_t c[] = {0x05182e, 0x0a2540, 0xf6dcac, 0x3f8f8a, 0xfaa968, 0xf85525, 0x028391, 0xe97b3c};
@@ -69,7 +69,9 @@ struct App {
 
   // ---- input ----
   void press() {
+    waking = asleep();  // a touch on a dark screen only wakes it
     touchedAt = now;
+    if (waking) return;
     if (screen == S_HOP) {
       hop.press();
     } else if (screen == S_STACK && stk.press()) {
@@ -78,7 +80,9 @@ struct App {
   }
   void release(bool tap) {
     hop.release();
-    if (!tap || inGame()) return;
+    bool woke = waking;
+    waking = false;
+    if (!tap || inGame() || woke) return;
     if (screen == S_SETTINGS) menu.editing ? menu.down(now) : menu.open(now);
     else if (screen == S_NURSERY) nursery.callNext(pet), dirty = true;
     else if (screen == S_FRAME) nextPicture();
@@ -88,6 +92,7 @@ struct App {
   bool shown(int s) const { return s == S_SETTINGS || (set.screens >> s & 1); }
   // A long hold: the next screen, or a change while editing the settings.
   void longPress() {
+    if (waking) return;
     if (screen == S_SETTINGS && menu.editing) {
       menu.change(set, now);
       applyTheme();

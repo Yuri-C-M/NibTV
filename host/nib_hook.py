@@ -11,6 +11,8 @@ def main():
     if not sid or "/" in sid:
         return
     STATE.mkdir(mode=0o700, exist_ok=True)
+    if STATE.stat().st_uid != os.getuid():  # someone else made it first, in a shared folder
+        return
     f = STATE / f"{sid}.json"
     if event == "SessionEnd":
         f.unlink(missing_ok=True)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Adds Nib's Claude Code hooks, status line and user service. --remove takes them out again."""
-import json, pathlib, shlex, shutil, subprocess, sys, time
+import json, os, pathlib, shlex, shutil, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOME = pathlib.Path.home()
@@ -51,11 +51,12 @@ if remove:
     UNIT.unlink(missing_ok=True)
 else:
     UNIT.parent.mkdir(parents=True, exist_ok=True)
+    port = f'Environment="NIB_PORT={os.environ["NIB_PORT"]}"\n' if os.environ.get("NIB_PORT") else ""
     UNIT.write_text(f"""[Unit]
 Description=Nib TV bridge
 
 [Service]
-ExecStart="{ROOT}/.venv/bin/python" "{ROOT}/host/nibd.py"
+{port}ExecStart="{ROOT}/.venv/bin/python" "{ROOT}/host/nibd.py"
 Restart=on-failure
 
 [Install]

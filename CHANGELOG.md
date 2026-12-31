@@ -8,4 +8,5 @@
   the tool records it
 - USB or encrypted Wi-Fi link
 - Browser installer with backup and restore
+- Nothing is sent to a USB device until it answers as Nib
 - `./setup.sh doctor` and `./setup.sh uninstall`

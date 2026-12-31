@@ -67,9 +67,10 @@ class Growth:
     """Each model's creature grows with the time that model has spent working."""
     def __init__(self):
         try:
-            self.seconds = json.loads(GROWTH.read_text())
+            saved = json.loads(GROWTH.read_text())
         except (OSError, ValueError):
-            self.seconds = {}
+            saved = {}
+        self.seconds = {k: v for k, v in agents.obj(saved).items() if agents.num(v, None) is not None}
         self.saved = self.last = time.time()
 
     def stage(self, sessions, now):
@@ -79,7 +80,9 @@ class Growth:
             self.seconds[k] = self.seconds.get(k, 0) + step
         if now - self.saved > 60:
             GROWTH.parent.mkdir(parents=True, exist_ok=True)
-            GROWTH.write_text(json.dumps(self.seconds))
+            tmp = GROWTH.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.seconds))
+            tmp.replace(GROWTH)
             self.saved = now
         for s in sessions:
             t = self.seconds.get(s["tool"] + "/" + s["model"], 0)
@@ -87,29 +90,37 @@ class Growth:
         return sessions
 
 def plain(text, n):
-    return text.encode("ascii", "replace").decode()[:n]
+    """What the board's font can show. Control characters would also swell the message."""
+    return "".join(c if " " <= c <= "~" else "?" for c in str(text)[:n])
 
 def packed(sessions):
     return [{"i": s["id"][-12:], "t": s["tool"], "m": plain(s["model"], 15), "n": plain(s["name"], 27), "s": s["state"],
              "a": s["age"], "x": s["stage"], "u": s["usage"], "r": s["reset"]} for s in sessions]
 
 def main():
-    board, last, tick, playing = None, cpu_times(), 0, ""
+    board, last, tick, playing, refused, said = None, cpu_times(), 0, "", None, ""
     growth = Growth()
     while True:
         try:
             # plugging the cable in takes over from Wi-Fi
-            if board and board.name == "Wi-Fi" and os.path.exists(link.PORT):
-                board.close()
-                board = None
+            if board and board.name == "Wi-Fi" and link.plugged() not in (None, refused):
+                try:
+                    usb = link.cable()
+                    board.close()
+                    board = usb
+                    print("connected over USB", flush=True)
+                except OSError as e:
+                    refused = link.plugged()  # not usable: stay on Wi-Fi until that changes
+                    print(e, flush=True)
             if board is None:
                 board = link.connect()
                 print("connected over", board.name, flush=True)
+                said = ""
             total, idle = cpu_times()
             cpu = round(100 * (1 - (idle - last[1]) / max(1, total - last[0])))
             last = (total, idle)
             if tick % 3 == 0:
-                playing = song().encode("ascii", "replace").decode()[:60]
+                playing = plain(song(), 60)
             tick += 1
             now = time.time()
             found = agents.sessions(now)
@@ -118,11 +129,14 @@ def main():
                    "name": read(THEME.parent.parent / "theme.name", ""),
                    "agents": packed(growth.stage(found, now)), "usage": agents.usage(found, now), "theme": theme()}
             board.send(json.dumps(msg, separators=(",", ":")))
-        except (OSError, ValueError, KeyError) as e:  # serial errors are OSErrors too
+        except Exception as e:  # serial errors are OSErrors; anything else must not end the bridge either
             if board:
                 board.close()
                 board = None
-            print("waiting for Nib:", e, flush=True)
+            why = f"waiting for Nib: {type(e).__name__}: {e}"
+            if why != said:  # once, not every few seconds for as long as it lasts
+                print(why, flush=True)
+                said = why
             time.sleep(4)
         time.sleep(1)
 

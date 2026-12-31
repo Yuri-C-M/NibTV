@@ -44,7 +44,8 @@ static Color *strips[2];    // two bands each; one is drawn while the other is s
 static App app;
 static Preferences prefs;
 static WifiLink wifi;
-static uint32_t flashUntil = 0, frameMs = 0;
+static uint32_t flashAt = 0, frameMs = 0;
+static bool flashing = false;
 
 static void backlight(uint8_t v) { ledcWrite(0, 255 - v); }
 
@@ -164,11 +165,11 @@ static void handleLine(const char *line) {
 
 // The same update arrives by cable or by Wi-Fi.
 static void onUpdate(const char *line) {
-  if (takeUpdate(app, line, millis()) && app.set.flash) flashUntil = millis() + 3000;
+  if (takeUpdate(app, line, millis()) && app.set.flash) flashing = true, flashAt = millis();
 }
 
 static void readHost() {
-  static char buf[3000];
+  static char buf[4096];
   static size_t n = 0;
   while (Serial.available()) {
     char c = Serial.read();
@@ -272,7 +273,8 @@ void loop() {
   if (moved) {
     render();
     uint8_t level = app.asleep() ? 6 : app.set.level(app.host.epoch ? app.clock().tm_hour : -1);
-    backlight(app.now < flashUntil ? ((app.now / 250) % 2 ? 255 : 40) : level);
+    if (flashing && app.now - flashAt >= 3000) flashing = false;  // a difference survives the clock wrapping
+    backlight(flashing ? ((app.now / 250) % 2 ? 255 : 40) : level);
   }
   // Saved after a change (not mid-game) and every five minutes, to spare the flash.
   if (!app.playing() && ((app.dirty && app.now - saved > 3000) || app.now - saved > 300000)) {

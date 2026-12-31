@@ -16,21 +16,27 @@ session works, waves when it needs a reply and sleeps when the plan runs out.
 
 ## Install
 
-**Back up the original firmware first.** The miner firmware is licensed per device, and a
-full backup is the way back to it. It may hold your Wi-Fi password and wallet, so keep it private.
+    ./setup.sh            # installs the tools and builds; does not touch the board
 
-    esptool.py --port PORT read_flash 0 0x400000 stock-backup.bin    # before anything else
+**Then back up the original firmware.** The miner firmware is licensed per device, and a full
+backup is the way back to it. It may hold your Wi-Fi password and wallet, so keep it private.
 
-    ./setup.sh            # installs tools and builds
+    PORT=/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0
+    .venv/bin/esptool.py --port $PORT read_flash 0 0x400000 stock-backup.bin
+
+And only then:
+
     ./setup.sh flash      # writes the board
     ./setup.sh install    # Claude Code hooks, status line and the background bridge
 
-`PORT` is usually `/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0`. If you get "permission
-denied", add yourself to the group that owns it (`uucp` or `dialout`) and log in again.
-The build flashes only a CH340 port, so other ESP32 boards you have plugged in are left alone.
-Set `NIB_PORT` if the bridge should use a different one.
+If you get "permission denied", add yourself to the group that owns the port (`uucp` or
+`dialout`) and log in again.
 
-To go back: `esptool.py --port PORT write_flash 0 stock-backup.bin`.
+**If you have other boards plugged in:** many share this USB chip (CH340) and the same port
+name, so unplug them, or point `NIB_PORT` at the right one (see `/dev/serial/by-path/`) for
+`setup.sh flash` and `install`. The bridge only talks to a board that answers as Nib.
+
+To go back: `.venv/bin/esptool.py --port $PORT write_flash 0 stock-backup.bin`.
 
 ## Browser installer
 
@@ -51,7 +57,7 @@ Hold the touch pad to change screen.
 
 On **Settings**, tap to start editing. Then tap moves down the list and hold changes the
 highlighted value; hold on Done to finish. It covers the colour theme (the computer's own, or one of 11 built in), brightness, dimming at night (22:00 to
-07:00), sleeping when the computer has been away for five minutes, the flash when a session needs you, the slideshow speed and which screens are shown.
+07:00), sleeping when the computer has been away for five minutes (a touch wakes it), the flash when a session needs you, the slideshow speed and which screens are shown.
 
 | Screen | Tap |
 |---|---|
@@ -105,7 +111,8 @@ It asks for your network name and password (2.4 GHz only; add `--this-network` t
 this computer is on, read from NetworkManager), sends them to the board over the
 cable and saves a shared key in `~/.config/nib/wifi.json`. After that the board can run from
 any USB charger within range. The bridge uses the cable when it is plugged into this computer
-and Wi-Fi when it is not. `wifi.py status`, `test` and `off` do what they say.
+and Wi-Fi when it is not (also
+when something else is on that port: it only talks to a board that answers as Nib). `wifi.py status`, `test` and `off` do what they say.
 
 Updates are encrypted and authenticated with AES-256-GCM, and a recorded one cannot be replayed.
 The Wi-Fi password and the key are stored unencrypted in the board's flash, so treat a board
@@ -119,9 +126,15 @@ It checks the computer, the board and the link between them, and says what to do
 
 ## Privacy and what it changes
 
-The bridge reads session state, session titles, model names and usage figures from files on
-your computer and sends them to the board over USB, or encrypted over your own network. It reads logs that contain your
-conversations, but sends none of that text. Nothing leaves your local network.
+The bridge reads session state from files on your computer and sends the board, over USB or
+encrypted over your own network: session titles and states, model names, usage figures, the
+title of the song playing, CPU, memory, temperature, battery, the time and your theme's colours.
+Session and song titles can say a lot about you, and anyone who can see the screen can read them.
+It reads logs that contain your conversations, but sends none of that text, and nothing leaves
+your local network.
+
+Someone else on your network can keep the board from receiving updates, but cannot read or fake
+them without the key.
 
 `./setup.sh install` adds hooks and a status line to `~/.claude/settings.json` (a copy of the
 old file is kept beside it, and a status line you already have is left alone) and a `nib`

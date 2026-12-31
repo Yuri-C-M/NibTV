@@ -70,6 +70,16 @@ async function backup(loader) {
   status(`Backup saved as ${link.download}. SHA-256 ${(await sha256(data)).slice(0, 16)}...`);
 }
 
+// Settings saved by other firmware (its Wi-Fi password and wallet among them) would stay behind
+// and can get in the way, so they are erased unless this board already has Nib's layout.
+async function withCleanSettings(loader, parts) {
+  const table = parts.find((p) => p.address === 0x8000).data;
+  const present = await loader.readFlash(0x8000, table.length);
+  if (present.length === table.length && table.every((b, i) => b === present[i])) return parts;
+  log("First install on this board: clearing the old firmware's saved settings.");
+  return [...parts, { address: 0x9000, data: new Uint8Array(0x5000).fill(0xff) }];
+}
+
 async function write(loader, fileArray, done) {
   const total = fileArray.reduce((n, f) => n + f.data.length, 0);
   const before = fileArray.map((_, i) => fileArray.slice(0, i).reduce((n, f) => n + f.data.length, 0));
@@ -99,7 +109,7 @@ $("backup").onclick = () => withBoard(backup);
 $("install").onclick = async () => {
   let parts;
   try { parts = await firmware(); } catch (e) { return status("Failed: " + e.message, true); }
-  await withBoard((l) => write(l, parts, "Installed. The board is restarting."));
+  await withBoard(async (l) => write(l, await withCleanSettings(l, parts), "Installed. The board is restarting."));
 };
 $("restore").onclick = async () => {
   const data = new Uint8Array(await $("file").files[0].arrayBuffer());

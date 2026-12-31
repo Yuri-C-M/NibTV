@@ -77,6 +77,55 @@ class Install(unittest.TestCase):
             self.assertTrue(settings.is_symlink())
             self.assertEqual((home / "dotfiles.json").stat().st_mode & 0o777, 0o600)
 
+class Cable(unittest.TestCase):
+    def test_a_stranger_on_the_port_is_opened_once(self):
+        opened = []
+        class Stranger:
+            def __init__(self):
+                opened.append(1)
+                raise link.NotNib("no answer")
+        saved = link.Usb, link.plugged, link._not_nib
+        link.Usb, link.plugged, link._not_nib = Stranger, lambda: 111, None
+        try:
+            for _ in range(3):
+                self.assertRaises(link.NotNib, link.cable)
+            self.assertEqual(len(opened), 1)
+            link.plugged = lambda: 222  # plugged in again
+            self.assertRaises(link.NotNib, link.cable)
+            self.assertEqual(len(opened), 2)
+        finally:
+            link.Usb, link.plugged, link._not_nib = saved
+
+class HostileFiles(unittest.TestCase):
+    """Other programs write these files. Odd contents must not take the bridge down."""
+    def test_one_bad_claude_session_does_not_hide_the_rest(self):
+        with tempfile.TemporaryDirectory() as d:
+            sessions = pathlib.Path(d, ".claude/sessions")
+            sessions.mkdir(parents=True)
+            (sessions / "bad.json").write_text('{"pid": {}, "sessionId": "x"}')
+            (sessions / "worse.json").write_text("[1,")
+            (sessions / "good.json").write_text(json.dumps({"pid": os.getpid(), "sessionId": "ok", "name": 7, "updatedAt": "soon"}))
+            old, agents.HOME = agents.HOME, pathlib.Path(d)
+            try:
+                found = list(agents.claude({os.getpid(): "claude"}, time.time()))
+            finally:
+                agents.HOME = old
+        self.assertEqual([(s["id"], s["name"]) for s in found], [("ok", "?")])
+
+    def test_the_message_always_fits_the_board(self):
+        s = [dict(agents.session("é" * 30, "copilot", "\x01" * 20, '"\\' * 40, "thinking", 0, 10**7, 10**9, 10**12), stage=3)
+             for _ in range(8)]
+        line = json.dumps({"agents": nibd.packed(s), "song": nibd.plain("\x02" * 99, 60),
+                           "usage": [agents.meter(t, (99, 10**10), (99, 10**10), 10**6) for t in ("claude", "codex", "copilot", "gemini", "pi")]})
+        self.assertLess(len(line), 4000)
+
+    def test_timestamps_are_utc_in_summer_too(self):
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import agents; "
+                "print(agents.stamp({'timestamp': '2026-07-01T12:00:00Z'}, 0))")
+        out = subprocess.run([sys.executable, "-c", code, str(ROOT / "host")], env={**os.environ, "TZ": "Europe/Lisbon"},
+                             capture_output=True, text=True, check=True).stdout
+        self.assertEqual(float(out), 1782907200)
+
 class Codex(unittest.TestCase):
     def state(self, *events):
         with tempfile.NamedTemporaryFile("w", suffix=".jsonl") as f:

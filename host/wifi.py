@@ -77,7 +77,7 @@ def main(command, *options):
         subprocess.run(["systemctl", "--user", "stop", "nib"])
     try:
         port = link.open_serial()
-        time.sleep(3)  # opening the port restarts the board
+        link.check_is_nib(port)  # before a password goes anywhere
         if command == "setup":
             setup(port, network)
         elif command == "status":
@@ -85,6 +85,8 @@ def main(command, *options):
         else:
             print(ask(port, "wifi off") or "no answer")
             link.CONFIG.unlink(missing_ok=True)
+    except OSError as e:
+        sys.exit(str(e))
     finally:
         if running:
             subprocess.run(["systemctl", "--user", "start", "nib"])

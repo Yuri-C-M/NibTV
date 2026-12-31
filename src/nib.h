@@ -155,7 +155,7 @@ static inline void drawFace(Canvas &cv, const Palette &p, const NibLook &n, floa
   float r = n.r, ex = rx * 0.37f, ey = cy - ry * 0.1f, er = r * 0.17f;
   Color white = rgb(255, 250, 240);
   x += n.look * rx * 0.24f;  // the face slides across the body as it turns
-  bool blink = (n.t + (uint32_t)(n.x * 37)) % 3600 < 120;
+  bool blink = (n.t + (uint32_t)(int)(n.x * 37)) % 3600 < 120;
   float look = n.mood == M_BUSY ? sinf(n.t / 300.0f) : n.look;
   float lw = r * 0.07f + 0.8f, up = n.mood == M_THINK ? -er * 0.5f : 0;
   for (int s = -1; s <= 1; s += 2) {

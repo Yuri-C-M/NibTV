@@ -36,4 +36,6 @@ with tempfile.TemporaryDirectory() as tmp:
         parts.append({"file": src.name, "address": address, "sha256": hashlib.sha256(data).hexdigest()})
     (out / "manifest.json").write_text(json.dumps({"parts": parts}, indent=2) + "\n")
 shutil.copy2(root / "docs/screens.png", root / "web/screens.png")
+shutil.copy2(root / "THIRD_PARTY.md", root / "web/THIRD_PARTY.md")  # notices travel with the download
+shutil.copytree(root / "third_party", root / "web/third_party", dirs_exist_ok=True)
 print("built web/. Try it with: python3 -m http.server -d web 8000  (then open http://localhost:8000)")

@@ -13,7 +13,13 @@ fi
 if [ -d /usr/share/omarchy/themes ]; then python3 tools/crop_art.py; fi
 .venv/bin/python tools/make_assets.py
 case "${1:-}" in
-  flash) systemctl --user stop nib 2>/dev/null || true; .venv/bin/pio run -t upload ;;
+  flash)
+    # the bridge holds the port, so it stands aside and comes back, whether or not this works
+    if systemctl --user is-active -q nib 2>/dev/null; then
+      systemctl --user stop nib
+      trap 'systemctl --user start nib' EXIT
+    fi
+    .venv/bin/pio run -t upload ${NIB_PORT:+--upload-port "$NIB_PORT"} ;;
   install) .venv/bin/python host/install.py ;;
   "") .venv/bin/pio run; echo "Built. Next: ./setup.sh flash" ;;
   *) echo "usage: ./setup.sh [flash|install|doctor|uninstall]"; exit 2 ;;

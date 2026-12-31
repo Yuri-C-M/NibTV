@@ -25,11 +25,34 @@ def ask(port, line, prefix, wait=3):
             return answer
     return ""
 
+class NotNib(OSError):
+    pass
+
+def check_is_nib(port, wait=8):
+    """Many boards share this USB chip. Nothing about you is sent until this one answers as Nib."""
+    end = time.time() + wait  # opening the port restarts the board, so give it time to boot
+    while time.time() < end:
+        if ask(port, "info", "screen=", 1):
+            return
+    raise NotNib(f"the device on {PORT} does not answer like Nib")
+
+def plugged():
+    """Identifies what is on the port now, or None. Changes when something is plugged in again."""
+    try:
+        return os.stat(PORT).st_ctime_ns
+    except OSError:
+        return None
+
 class Usb:
     name = "USB"
 
     def __init__(self):
         self.port = open_serial()
+        try:
+            check_is_nib(self.port)
+        except OSError:
+            self.port.close()
+            raise
 
     def send(self, line):
         self.port.write(line.encode() + b"\n")
@@ -80,11 +103,25 @@ class Wifi:
     def close(self):
         self.sock.close()
 
+_not_nib = None  # plugged() of a device that did not answer: opening it again would only reboot it
+
+def cable():
+    """A connection over USB, or an OSError. A stranger is left alone until it is plugged in again."""
+    global _not_nib
+    here = plugged()
+    if here is not None and here == _not_nib:
+        raise NotNib(f"the device on {PORT} is not Nib; unplug it, or restart the bridge after flashing it")
+    try:
+        return Usb()
+    except NotNib:
+        _not_nib = here
+        raise
+
 def connect():
     """The cable when it is there, otherwise Wi-Fi if it has been set up."""
     if os.path.exists(PORT) or not CONFIG.exists():
         try:
-            return Usb()
+            return cable()
         except OSError:
             if not CONFIG.exists():
                 raise

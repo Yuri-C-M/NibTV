@@ -42,7 +42,7 @@ int main(int, char **argv) {
   h.rx = h.epochAt = app.now;
   h.epoch = 1798716780;
   h.cpu = 37, h.mem = 62, h.temp = 58, h.bat = 84;
-  snprintf(h.song, sizeof h.song, "Midnight City - M83");
+  snprintf(h.song, sizeof h.song, "A Song - Some Artist");
   auto who = [](const char *id, const char *name, const char *model, uint8_t species, uint8_t state, int usage = -1, int reset = 0) {
     Session q = {};
     snprintf(q.id, sizeof q.id, "%s", id), snprintf(q.name, sizeof q.name, "%s", name), snprintf(q.model, sizeof q.model, "%s", model);
@@ -52,14 +52,14 @@ int main(int, char **argv) {
   auto run = [&](int steps) {
     for (int i = 0; i < steps; i++) app.now += 33, h.rx = app.now, app.step();
   };
-  h.s[0] = who("a", "Build the TV miner", "Sonnet 5.6", SP_SPROUT, ST_WORKING);
-  h.s[1] = who("b", "Port DOOM", "Opus 5.6", SP_SPROUT, ST_THINKING);
-  h.s[2] = who("c", "Fix the watch games", "GPT 6.3-astra", SP_BOLT, ST_DONE, 86, 243);
+  h.s[0] = who("a", "Build the parser", "Sonnet 5.6", SP_SPROUT, ST_WORKING);
+  h.s[1] = who("b", "Write the docs", "Opus 5.6", SP_SPROUT, ST_THINKING);
+  h.s[2] = who("c", "Fix the login page", "GPT 6.3-astra", SP_BOLT, ST_DONE, 86, 243);
   h.n = 3, run(120);
   save(app, "01-working");
-  h.s[0] = who("c", "Fix the watch games", "GPT 6.3-astra", SP_BOLT, ST_REPLY, 86, 243);
-  h.s[1] = who("a", "Build the TV miner", "Sonnet 5.6", SP_SPROUT, ST_WORKING);
-  h.s[2] = who("b", "Port DOOM", "Opus 5.6", SP_SPROUT, ST_LIMIT, 100, 130);
+  h.s[0] = who("c", "Fix the login page", "GPT 6.3-astra", SP_BOLT, ST_REPLY, 86, 243);
+  h.s[1] = who("a", "Build the parser", "Sonnet 5.6", SP_SPROUT, ST_WORKING);
+  h.s[2] = who("b", "Write the docs", "Opus 5.6", SP_SPROUT, ST_LIMIT, 100, 130);
   run(90);
   save(app, "02-reply");
   app.screen = S_NURSERY;
@@ -67,9 +67,9 @@ int main(int, char **argv) {
   save(app, "03-nursery-mixed");
   h.s[0] = who("d", "Docs site", "Claude Haiku", SP_SPROUT, ST_STALLED);
   h.s[1] = who("e", "Review PR", "Copilot", SP_PUFF, ST_ERROR);
-  h.s[2] = who("f", "Gemini scratch", "Gemini", SP_TWINKLE, ST_THINKING);
+  h.s[2] = who("f", "Scratch notes", "Gemini", SP_TWINKLE, ST_THINKING);
   h.s[3] = who("g", "Tools", "pi", SP_PEBBLE, ST_TIDYING);
-  h.s[4] = who("h", "Watch face", "Fable 5.2", SP_SPROUT, ST_DONE);
+  h.s[4] = who("h", "Icon set", "Fable 5.2", SP_SPROUT, ST_DONE);
   h.n = 5, run(200);
   save(app, "04-nursery-states");
   for (int i = 0; i < 5; i++) h.s[i].state = ST_IDLE;
@@ -138,9 +138,9 @@ int main(int, char **argv) {
   // every built-in theme, on the screens that show its colours
   app.now += 5000, app.switchedAt = 0, app.menu.editing = false;
   h.rx = app.now;
-  h.s[0] = who("c", "Fix the watch games", "GPT 6.3-astra", SP_BOLT, ST_REPLY);
-  h.s[1] = who("a", "Build the TV miner", "Sonnet 5.6", SP_SPROUT, ST_WORKING);
-  h.s[2] = who("b", "Port DOOM", "Opus 5.6", SP_SPROUT, ST_DONE);
+  h.s[0] = who("c", "Fix the login page", "GPT 6.3-astra", SP_BOLT, ST_REPLY);
+  h.s[1] = who("a", "Build the parser", "Sonnet 5.6", SP_SPROUT, ST_WORKING);
+  h.s[2] = who("b", "Write the docs", "Opus 5.6", SP_SPROUT, ST_DONE);
   h.n = 3;
   for (int i = 0; i < 90; i++) app.now += 33, h.rx = app.now, app.step();
   app.stk.state = Stack::RUN, app.hop.state = Hop::READY;
