@@ -6,3 +6,5 @@ __pycache__/
 art/
 preview.png
 src/art_index.h
+web/firmware/
+web/screens.png

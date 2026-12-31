@@ -32,6 +32,19 @@ Set `NIB_PORT` if the bridge should use a different one.
 
 To go back: `esptool.py --port PORT write_flash 0 stock-backup.bin`.
 
+## Browser installer
+
+`web/` is a page that backs up, installs and restores the board from Chrome or Edge, with
+nothing to set up first. It writes a build with the project's own three pictures; your
+wallpapers are never included.
+
+    python3 tools/make_web.py              # build it
+    python3 -m http.server -d web 8000     # then open http://localhost:8000
+
+To publish it with GitHub Pages, set Pages to "GitHub Actions" in the repository settings and
+run the **Browser installer** workflow. The page only appears when you do both, and a Pages
+site is public.
+
 ## Wi-Fi mode
 
 With the board still plugged into the computer, after installing:

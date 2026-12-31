@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Nib TV</title>
+<style>
+  :root { --bg:#05182e; --card:#0a2540; --fg:#f6dcac; --muted:#7fb0ab; --accent:#faa968; --bad:#f85525; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui,sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { margin:0 0 4px; font-size:2rem } h2 { margin:0 0 8px; font-size:1.15rem }
+  p { margin:8px 0 } a { color:var(--accent) } .muted { color:var(--muted) }
+  section { background:var(--card); border-radius:14px; padding:20px; margin-top:16px; }
+  button { font:inherit; font-weight:600; border:0; border-radius:999px; padding:10px 22px; background:var(--accent); color:#1b1205; cursor:pointer; }
+  button:disabled { opacity:.4; cursor:default }
+  button:focus-visible, input:focus-visible { outline:3px solid var(--fg); outline-offset:2px }
+  label { display:block; margin:10px 0 } input[type=file] { color:var(--fg); max-width:100% }
+  progress { width:100%; height:10px; accent-color:var(--accent) }
+  #status { font-weight:600; min-height:1.6em; margin-top:16px } #status.bad { color:var(--bad) }
+  pre { background:#020c17; border-radius:10px; padding:12px; max-height:220px; overflow:auto; font-size:12px; white-space:pre-wrap; }
+  img { width:100%; border-radius:10px; margin-top:12px }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nib TV</h1>
+  <p class="muted">A nursery for your AI coding sessions, on an NM-TV-154 mini TV.</p>
+  <img src="screens.png" alt="Screens of Nib TV: session status, the pet nursery, desk clock and two games">
+  <section>
+    <h2>Before you start</h2>
+    <p>You need the <b>NM-TV-154</b> (classic ESP32, 4 MB, one touch pad), a USB <b>data</b> cable, and Chrome or Edge on a computer.
+       The look-alike ESP32-C2 and ESP8266 mini TVs will be refused.</p>
+    <p id="unsupported" hidden style="color:var(--bad)">This browser cannot talk to USB serial devices. Use Chrome or Edge on a computer.</p>
+  </section>
+  <section>
+    <h2>1. Save the firmware that is on it now</h2>
+    <p>The miner firmware is licensed to your device. A full backup is the way back to it. It can contain your Wi-Fi password and wallet address, so keep the file private.</p>
+    <button id="backup">Back up (about 2 minutes)</button>
+  </section>
+  <section>
+    <h2>2. Install Nib</h2>
+    <label><input type="checkbox" id="skip"> I already have a backup, or I do not want one</label>
+    <button id="install" disabled>Install</button>
+    <p class="muted">Installing again later keeps your pets, scores and Wi-Fi settings.</p>
+  </section>
+  <section>
+    <h2>Go back to the old firmware</h2>
+    <label>Backup file <input type="file" id="file" accept=".bin"></label>
+    <button id="restore" disabled>Restore</button>
+  </section>
+  <div id="status" role="status" aria-live="polite"></div>
+  <progress id="progress" max="1" value="0" hidden></progress>
+  <details><summary class="muted">Details</summary><pre id="log"></pre></details>
+  <section>
+    <h2>After installing</h2>
+    <p>The board shows its screens straight away. To show your sessions on it, a small program has to run on your computer (Linux):
+       download the project and run <code>./setup.sh install</code>. The README has the details.</p>
+  </section>
+  <p class="muted">Flashing runs entirely in your browser. Nothing is uploaded.</p>
+</main>
+<script type="module" src="flash.js"></script>
+</body>
+</html>
