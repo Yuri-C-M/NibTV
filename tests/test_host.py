@@ -48,6 +48,35 @@ class Doctor(unittest.TestCase):
         self.assertIn("not installed", doctor.hook_problem({}))
         self.assertRegex(doctor.wanted_version(), r"^\d+\.\d+\.\d+$")
 
+class Install(unittest.TestCase):
+    """Runs the real installer against a pretend home folder."""
+    def test_install_and_remove_leave_your_settings_alone(self):
+        mine = {"model": "opus", "statusLine": {"type": "command", "command": "my-line"},
+                "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "my-hook"}]}]}}
+        with tempfile.TemporaryDirectory() as d:
+            home = pathlib.Path(d)
+            (home / "bin").mkdir()
+            (home / "bin/systemctl").write_text("#!/bin/sh\n")  # never touch the real service
+            (home / "bin/systemctl").chmod(0o755)
+            (home / "dotfiles.json").write_text(json.dumps(mine))
+            (home / "dotfiles.json").chmod(0o600)
+            (home / ".claude").mkdir()
+            settings = home / ".claude/settings.json"
+            settings.symlink_to(home / "dotfiles.json")
+            env = {**os.environ, "HOME": d, "PATH": f"{d}/bin:{os.environ['PATH']}"}
+            def run(*args):
+                subprocess.run([sys.executable, str(ROOT / "host/install.py"), *args], env=env, check=True, capture_output=True)
+                return json.loads(settings.read_text())
+
+            run()
+            done = run()  # installing twice adds nothing twice
+            self.assertEqual(len(done["hooks"]["Stop"]), 2)
+            self.assertIsNone(doctor.hook_problem(done))
+            self.assertEqual(done["statusLine"]["command"], "my-line")
+            self.assertEqual(run("--remove"), mine)
+            self.assertTrue(settings.is_symlink())
+            self.assertEqual((home / "dotfiles.json").stat().st_mode & 0o777, 0o600)
+
 class Codex(unittest.TestCase):
     def state(self, *events):
         with tempfile.NamedTemporaryFile("w", suffix=".jsonl") as f:

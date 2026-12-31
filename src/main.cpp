@@ -163,13 +163,7 @@ static void handleLine(const char *line) {
 
 // The same update arrives by cable or by Wi-Fi.
 static void onUpdate(const char *line) {
-  bool wasWaiting = app.waiting();
-  if (!applyUpdate(line, app.host, app.pal, millis())) return;
-  // A session that starts waiting brings up a session screen, except mid-game.
-  if (!wasWaiting && app.waiting()) {
-    if (app.set.flash) flashUntil = millis() + 3000;
-    app.showAlert();
-  }
+  if (takeUpdate(app, line, millis()) && app.set.flash) flashUntil = millis() + 3000;
 }
 
 static void readHost() {

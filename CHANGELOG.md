@@ -7,4 +7,4 @@
   the tool records it
 - USB or encrypted Wi-Fi link
 - Browser installer with backup and restore
-- `./setup.sh doctor`
+- `./setup.sh doctor` and `./setup.sh uninstall`

@@ -2,6 +2,7 @@
 # One-step setup: ./setup.sh   (then flash, then install; ./setup.sh doctor if stuck)
 set -e
 cd "$(dirname "$0")"
+if [ "${1:-}" = uninstall ]; then exec python3 host/install.py --remove; fi
 if [ "${1:-}" = doctor ]; then
   py=.venv/bin/python; [ -x $py ] || py=python3
   exec $py host/doctor.py
@@ -15,5 +16,5 @@ case "${1:-}" in
   flash) systemctl --user stop nib 2>/dev/null || true; .venv/bin/pio run -t upload ;;
   install) .venv/bin/python host/install.py ;;
   "") .venv/bin/pio run; echo "Built. Next: ./setup.sh flash" ;;
-  *) echo "usage: ./setup.sh [flash|install|doctor]"; exit 2 ;;
+  *) echo "usage: ./setup.sh [flash|install|doctor|uninstall]"; exit 2 ;;
 esac

@@ -118,7 +118,7 @@ conversations, but sends none of that text. Nothing leaves your local network.
 
 `./setup.sh install` adds hooks and a status line to `~/.claude/settings.json` (a copy of the
 old file is kept beside it, and a status line you already have is left alone) and a `nib`
-user service. `python3 host/install.py --remove` takes them out.
+user service. `./setup.sh uninstall` takes them out.
 
 ## Developing
 

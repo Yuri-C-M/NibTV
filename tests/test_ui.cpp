@@ -1,7 +1,11 @@
 // Tests for what one touch pad does. Built and run by tools/check.sh.
 #include <assert.h>
 #include <stdio.h>
+#ifndef constrain
+#define constrain(v, lo, hi) ((v) < (lo) ? (lo) : (v) > (hi) ? (hi) : (v))
+#endif
 #include "app.h"
+#include "update.h"
 
 static void tap(App &a) { a.press(), a.release(true); }
 
@@ -68,6 +72,14 @@ int main() {
   assert(c.page == 0);
   tap(c), c.host.n = 2, c.step();
   assert(c.page == 0);
+
+  // "needs you" is noticed even when the app's clock is a frame behind, as it is over Wi-Fi
+  static App d;
+  d.screen = S_DESK, d.now = 5000;
+  assert(takeUpdate(d, "{\"time\":1,\"agents\":[{\"s\":\"reply\"}]}", 5040));
+  assert(d.screen == S_STATUS && d.waiting());
+  assert(!takeUpdate(d, "{\"time\":2,\"agents\":[{\"s\":\"reply\"}]}", 6000));  // only once
+  assert(!takeUpdate(d, "not an update", 7000));
 
   // damaged storage is made safe
   Settings bad;

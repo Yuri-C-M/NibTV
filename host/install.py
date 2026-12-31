@@ -33,7 +33,15 @@ elif not remove and (mine or "statusLine" not in cfg):
     cfg["statusLine"] = {"type": "command", "command": STATUS}
 elif not remove:
     print("left your own status line alone; Claude usage will not reach Nib")
-SETTINGS.write_text(json.dumps(cfg, indent=2) + "\n")
+# Written beside the real file and moved into place, so it is never left half written.
+# resolve(): settings kept in a dotfiles folder stay a link to there.
+real = SETTINGS.resolve()
+real.parent.mkdir(parents=True, exist_ok=True)
+tmp = real.with_name(real.name + ".nib-tmp")
+tmp.write_text(json.dumps(cfg, indent=2) + "\n")
+if real.exists():
+    shutil.copymode(real, tmp)
+tmp.replace(real)
 
 def ctl(*a):
     subprocess.run(["systemctl", "--user", *a], check=False)

@@ -69,3 +69,15 @@ inline bool applyUpdate(const char *line, Host &h, Palette &pal, uint32_t ms) {
   }
   return true;
 }
+
+// Takes an update into the app. Returns true when a session has just started waiting for you.
+// The app's clock is moved up to ms first: it may be a frame old, and a message stamped later
+// than "now" would look ancient.
+template <class A>
+bool takeUpdate(A &app, const char *line, uint32_t ms) {
+  app.now = ms;
+  bool wasWaiting = app.waiting();
+  if (!applyUpdate(line, app.host, app.pal, ms) || wasWaiting || !app.waiting()) return false;
+  app.showAlert();  // brings up a session screen, except mid-game
+  return true;
+}
