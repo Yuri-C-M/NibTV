@@ -3,7 +3,7 @@
 
 It builds from a clean copy of the project, so the download contains only the project's own
 pictures and never the wallpapers cut for your own board."""
-import hashlib, json, os, pathlib, shutil, subprocess, sys, tempfile
+import hashlib, json, pathlib, shutil, subprocess, sys, tempfile
 
 root = pathlib.Path(__file__).resolve().parent.parent
 pio = next((str(p) for p in (root / ".venv/bin/pio", pathlib.Path.home() / "pioenv/bin/pio") if p.exists()), shutil.which("pio"))

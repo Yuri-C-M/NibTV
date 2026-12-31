@@ -3,7 +3,7 @@
 
 The number is where the square starts, in pixels from the left of the picture scaled
 to 240 high. None means the middle."""
-import glob, pathlib, subprocess, sys
+import glob, pathlib, subprocess
 
 PICKS = {
     "retro-82": {"0-the-forgotten-boat": None, "1-in-the-groove": 10, "2-dusk-guardian": None,

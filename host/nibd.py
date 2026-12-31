@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sends this computer's state to Nib once a second, by cable or Wi-Fi."""
-import json, os, pathlib, subprocess, time, tomllib
+import json, pathlib, subprocess, time, tomllib
 import agents
 import link
 
