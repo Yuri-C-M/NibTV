@@ -2,6 +2,8 @@
 """Sets up Wi-Fi on the board over the USB cable.
 
     wifi.py setup     ask for the network, send it to the board, save the shared key
+    wifi.py setup --this-network
+                      the same, using the network this computer is on (NetworkManager)
     wifi.py status    what the board says about its connection
     wifi.py test      send one update over Wi-Fi
     wifi.py off       make the board and this computer forget it all
@@ -17,9 +19,31 @@ def ask(port, line, wait=3):
 def fields(answer):
     return dict(part.split("=", 1) for part in answer.split() if "=" in part)
 
-def setup(port):
-    ssid = input("Network name (2.4 GHz only): ").strip()
-    password = getpass.getpass("Password: ")
+def nmcli(*args):
+    r = subprocess.run(["nmcli", *args], capture_output=True, text=True, timeout=30)
+    return r.stdout.rstrip("\n") if r.returncode == 0 else ""
+
+def this_network():
+    """Name and password of the Wi-Fi this computer is on. The password is never printed."""
+    try:
+        active = next((l for l in nmcli("-t", "-f", "TYPE,UUID", "connection", "show", "--active").splitlines()
+                       if l.startswith("802-11-wireless:")), "")
+        uuid = active.partition(":")[2]
+        get = lambda field: nmcli("-s", "-g", field, "connection", "show", uuid) if uuid else ""
+        ssid, password = get("802-11-wireless.ssid"), get("802-11-wireless-security.psk")
+    except (OSError, subprocess.TimeoutExpired):
+        ssid = password = ""
+    if not ssid or not password:
+        sys.exit("could not read this network from NetworkManager; run: wifi.py setup")
+    print(f"Using {ssid}, the network this computer is on.")
+    return ssid, password
+
+def setup(port, network=None):
+    if network:
+        ssid, password = network
+    else:
+        ssid = input("Network name (2.4 GHz only): ").strip()
+        password = getpass.getpass("Password: ")
     if not ssid:
         sys.exit("no network name given")
     key = secrets.token_hex(32)
@@ -39,7 +63,7 @@ def setup(port):
         json.dump({"key": key, "name": state["name"], "ip": state["ip"]}, f)
     print(f"\nConnected as {state['name']}.local ({state['ip']}). Unplug the data cable and power it from any USB charger.")
 
-def main(command):
+def main(command, *options):
     if command == "test":
         w = link.Wifi()
         w.send(json.dumps({"time": int(time.time()) + time.localtime().tm_gmtoff}))
@@ -47,6 +71,7 @@ def main(command):
         return
     if command not in ("setup", "status", "off"):
         sys.exit(__doc__)
+    network = this_network() if "--this-network" in options else None  # before touching the board
     running = subprocess.run(["systemctl", "--user", "is-active", "-q", "nib"]).returncode == 0
     if running:
         subprocess.run(["systemctl", "--user", "stop", "nib"])
@@ -54,7 +79,7 @@ def main(command):
         port = link.open_serial()
         time.sleep(3)  # opening the port restarts the board
         if command == "setup":
-            setup(port)
+            setup(port, network)
         elif command == "status":
             print(ask(port, "wifi status") or "no answer")
         else:
@@ -65,4 +90,4 @@ def main(command):
             subprocess.run(["systemctl", "--user", "start", "nib"])
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "")
+    main(*(sys.argv[1:] or [""]))

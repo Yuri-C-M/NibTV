@@ -101,7 +101,8 @@ With the board still plugged into the computer, after installing:
 
     .venv/bin/python host/wifi.py setup
 
-It asks for your network name and password (2.4 GHz only), sends them to the board over the
+It asks for your network name and password (2.4 GHz only; add `--this-network` to use the one
+this computer is on, read from NetworkManager), sends them to the board over the
 cable and saves a shared key in `~/.config/nib/wifi.json`. After that the board can run from
 any USB charger within range. The bridge uses the cable when it is plugged into this computer
 and Wi-Fi when it is not. `wifi.py status`, `test` and `off` do what they say.
