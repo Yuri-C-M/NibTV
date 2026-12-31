@@ -32,6 +32,7 @@ enum State { ST_REPLY, ST_LIMIT, ST_ERROR, ST_STALLED, ST_WORKING, ST_THINKING, 
 static const char *const STATE_KEYS[] = {"reply", "limit", "error", "stalled", "working", "thinking", "tidying", "done", "idle"};
 static const char *const STATE_WORDS[] = {"Needs you", "Out of usage", "Error", "Stalled", "Working", "Thinking", "Tidying memory", "Done", "Idle"};
 enum Species { SP_SPROUT, SP_BOLT, SP_PUFF, SP_TWINKLE, SP_PEBBLE };  // Claude, Codex, Copilot, Gemini, pi
+static const char *const TOOL_KEYS[] = {"claude", "codex", "copilot", "gemini", "pi"};  // in Species order
 static const int MAX_SESSIONS = 8;
 
 struct Session {

@@ -1,9 +1,9 @@
 // Nib TV: desk companion for the NM-TV-154. The screens are in app.h; this is the hardware.
 #include <Arduino.h>
-#include <ArduinoJson.h>
 #include <LovyanGFX.hpp>
 #include <Preferences.h>
 #include "app.h"
+#include "update.h"
 #include "version.h"
 #include "wifi_link.h"
 
@@ -103,7 +103,7 @@ static void load() {
 }
 
 // ---- host link ----
-static void applyUpdate(const char *line);
+static void onUpdate(const char *line);
 
 static void wifiReport() {
   Serial.printf("WIFI name=%s ip=%s set=%d rssi=%d\n", wifi.name, WiFi.localIP().toString().c_str(), wifi.configured,
@@ -158,63 +158,13 @@ static void handleLine(const char *line) {
     return;
   }
   if (!strncmp(line, "wifi", 4)) return wifiCommand(line + 4);
-  applyUpdate(line);
+  onUpdate(line);
 }
 
 // The same update arrives by cable or by Wi-Fi.
-static void applyUpdate(const char *line) {
-  JsonDocument d;
-  if (deserializeJson(d, line)) return;
-  Host &h = app.host;
+static void onUpdate(const char *line) {
   bool wasWaiting = app.waiting();
-  h.rx = h.epochAt = millis();
-  h.epoch = d["time"] | 0u;
-  h.cpu = d["cpu"] | 0;
-  h.mem = d["mem"] | 0;
-  h.temp = d["temp"] | 0;
-  h.bat = d["bat"] | -1;
-  strlcpy(h.song, d["song"] | "", sizeof h.song);
-  strlcpy(h.theme, d["name"] | "", sizeof h.theme);
-  h.n = 0;
-  for (JsonObject s : d["agents"].as<JsonArray>()) {
-    if (h.n == MAX_SESSIONS) break;
-    Session &o = h.s[h.n++];
-    strlcpy(o.id, s["i"] | "?", sizeof o.id);
-    strlcpy(o.name, s["n"] | "?", sizeof o.name);
-    strlcpy(o.model, s["m"] | "", sizeof o.model);
-    const char *tool = s["t"] | "claude", *state = s["s"] | "idle";
-    static const char *const tools[] = {"claude", "codex", "copilot", "gemini", "pi"};
-    o.species = SP_SPROUT;
-    for (int i = 0; i < 5; i++)
-      if (!strcmp(tool, tools[i])) o.species = i;
-    o.state = ST_IDLE;
-    for (int i = 0; i < ST_COUNT; i++)
-      if (!strcmp(state, STATE_KEYS[i])) o.state = i;
-    o.stage = constrain(s["x"] | 1, 0, 3);
-    o.usage = s["u"] | -1;
-    o.reset = s["r"] | 0;
-    o.age = s["a"] | 0u;
-  }
-  for (auto &mt : h.meter) mt = Meter();
-  for (JsonObject u : d["usage"].as<JsonArray>()) {
-    static const char *const tools[] = {"claude", "codex", "copilot", "gemini", "pi"};
-    const char *tool = u["t"] | "";
-    for (int i = 0; i < TOOLS; i++)
-      if (!strcmp(tool, tools[i])) {
-        h.meter[i].shown = true;
-        h.meter[i].a = u["a"] | -1;
-        h.meter[i].b = u["b"] | -1;
-        h.meter[i].ar = u["ar"] | 0;
-        h.meter[i].br = u["br"] | 0;
-        h.meter[i].count = u["c"] | -1;
-      }
-  }
-  JsonArray c = d["theme"];
-  if (c.size() == 8) {
-    uint32_t v[8];
-    for (int i = 0; i < 8; i++) v[i] = c[i];
-    app.pal.set(v);
-  }
+  if (!applyUpdate(line, app.host, app.pal, millis())) return;
   // A session that starts waiting brings up a session screen, except mid-game.
   if (!wasWaiting && app.waiting()) {
     if (app.set.flash) flashUntil = millis() + 3000;
@@ -302,7 +252,7 @@ void setup() {
 
 void loop() {
   readHost();
-  wifi.poll(applyUpdate);
+  wifi.poll(onUpdate);
   app.host.net = !wifi.configured ? "" : wifi.up() ? wifi.name : "joining Wi-Fi";
   readTouch();
   static uint32_t tick = 0, second = 0, saved = 0;

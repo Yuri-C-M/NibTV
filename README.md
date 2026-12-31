@@ -76,7 +76,7 @@ highlighted value; hold on Done to finish. It covers brightness, dimming at nigh
 
 | Screen | Tap |
 |---|---|
-| Sessions: the most urgent one, and a list | - |
+| Sessions: the most urgent one, and a list | show the next three sessions |
 | Nursery: a creature for every open session | call the next one forward, with a berry and its card; then the usage cards |
 | Desk: clock, CPU, RAM, temperature, battery, music | - |
 | Hop | jump (hold to jump higher) |
@@ -130,7 +130,8 @@ user service. `python3 host/install.py --remove` takes them out.
 
 The screens are plain C++ with no hardware code (`src/app.h`, `nursery.h`, `games.h`,
 `gfx.h`), so they run on a computer as they do on the board. `src/main.cpp` is the hardware.
-To support another tool, add a reader to `host/agents.py`.
+To support another tool, add a reader to `host/agents.py` and its name to `TOOL_KEYS` in
+`src/nib.h`. The message between computer and board is described in `src/update.h`.
 
 Pictures in `art/` (PNG or JPG, named `theme~title.png`, 26 at most) are used by the Frame
 screen. If red and blue look swapped on your panel: `.venv/bin/python tools/shot.py rgb`.

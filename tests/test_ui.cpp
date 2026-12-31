@@ -57,6 +57,18 @@ int main() {
   b.set.sleep = 0;
   assert(!b.asleep());
 
+  // a tap pages through a long session list, and it goes back by itself
+  static App c;
+  c.now = 1000, c.host.rx = 900, c.host.n = 7;
+  tap(c), assert(c.page == 1);
+  tap(c), assert(c.page == 2);
+  tap(c), assert(c.page == 0);
+  tap(c);
+  c.now += 11000, c.host.rx = c.now, c.step();
+  assert(c.page == 0);
+  tap(c), c.host.n = 2, c.step();
+  assert(c.page == 0);
+
   // damaged storage is made safe
   Settings bad;
   bad.brightness = 250, bad.screens = 0;

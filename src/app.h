@@ -19,6 +19,8 @@ struct App {
   const Color *art = nullptr;  // ART_COUNT pictures of 240x240
   int screen = S_STATUS, pic = 0, prevPic = 0;
   uint32_t now = 0, switchedAt = 0, picAt = 0, touchedAt = 0;
+  int page = 0;  // which three sessions the list shows
+  uint32_t pagedAt = 0;
   float hold = 0;  // 0..1 towards changing screen
   bool dirty = false;
 
@@ -73,7 +75,9 @@ struct App {
     if (screen == S_SETTINGS) menu.editing ? menu.down(now) : menu.open(now);
     else if (screen == S_NURSERY) nursery.callNext(pet), dirty = true;
     else if (screen == S_FRAME) nextPicture();
+    else if (screen == S_STATUS && online()) page = (page + 1) % pages(), pagedAt = now;
   }
+  int pages() const { return host.n > 3 ? (host.n + 2) / 3 : 1; }
   bool shown(int s) const { return s == S_SETTINGS || (set.screens >> s & 1); }
   // A long hold: the next screen, or a change while editing the settings.
   void longPress() {
@@ -92,6 +96,7 @@ struct App {
   }
   void next() {
     menu.editing = false;
+    page = 0;
     do screen = (screen + 1) % S_COUNT;
     while (!shown(screen));
     switchedAt = now;
@@ -120,6 +125,8 @@ struct App {
     if (screen == S_STACK) stk.step();
     if (screen == S_FRAME && now - picAt > set.slideMs()) nextPicture();
     if (menu.editing && now - menu.touched > 20000) menu.editing = false;
+    // back to the most urgent ones after a while, or when the list has shrunk
+    if (page && (page >= pages() || now - pagedAt > 10000)) page = 0;
   }
 
   // The wallpaper that belongs to the computer's current theme, if it is in the pack.
@@ -157,7 +164,9 @@ struct App {
     clockText(b, sizeof b);
     cv.right(F_CAPTION, b, 228, 12, pal.muted);
     if (shown > 3) {
-      snprintf(b, sizeof b, "+%d", shown - 3);
+      int first = page * 3 + 1, last = first + 2 < shown ? first + 2 : shown;
+      if (first == last) snprintf(b, sizeof b, "%d of %d", first, shown);
+      else snprintf(b, sizeof b, "%d-%d of %d", first, last, shown);
       cv.text(F_CAPTION, b, 12, 12, pal.muted);
     }
     const char *head = !online() ? "Offline" : !shown ? "All quiet" : st == ST_DONE ? "All done" : STATE_WORDS[st];
@@ -167,8 +176,8 @@ struct App {
       if (!online() && host.net[0]) cv.center(F_CAPTION, host.net, 120, 204, pal.muted);
       return;
     }
-    for (int i = 0; i < shown && i < 3; i++) {
-      const Session &q = host.s[i];
+    for (int i = 0; i < 3 && page * 3 + i < shown; i++) {
+      const Session &q = host.s[page * 3 + i];
       int y = 170 + i * 23;
       cv.round(10, y, 220, 21, 10.5f, q.state == ST_REPLY ? mix(pal.surface, pal.bad, 90) : pal.surface);
       cv.circle(22, y + 10.5f, 5, modelColor(q.species, q.model));

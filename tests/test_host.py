@@ -6,6 +6,7 @@ sys.path.insert(0, str(ROOT / "host"))
 import agents
 import doctor
 import link
+import nibd
 
 try:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -111,6 +112,34 @@ class WifiLink(unittest.TestCase):
         w.close()
         server.close()
         self.assertEqual(heard, [b"one", b"two"])
+
+@unittest.skipUnless(os.environ.get("NIB_UPDATE_BIN"), "built by tools/check.sh")
+class Contract(unittest.TestCase):
+    """What the bridge sends, as the board reads it."""
+    def board(self, *lines, flag=()):
+        done = subprocess.run([os.environ["NIB_UPDATE_BIN"], *flag], input="\n".join(lines) + "\n",
+                              text=True, capture_output=True, timeout=300)
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        return done.stdout.splitlines()
+
+    def message(self):
+        found = [agents.session("0123456789abcdef", "codex", "GPT 6 with a very long name", "A title that goes on and on, \"quoted\"",
+                                "working", 100, 160, usage=40)]
+        found[0]["stage"] = 2
+        return json.dumps({"time": 1800000000, "cpu": 12, "bat": -1, "song": "La la", "agents": nibd.packed(found),
+                           "usage": [agents.meter("claude", (25, 0), (50, 0)), agents.meter("copilot", count=7)],
+                           "theme": [1, 2, 3, 4, 5, 6, 7, 8]}, separators=(",", ":"))
+
+    def test_round_trip(self):
+        self.assertEqual(self.board(self.message()), [
+            'cpu=12 bat=-1 song=La la n=1 [456789abcdef A title that goes on and on GPT 6 with a ve 1 working 2 40]'
+            ' {claude 25 50 -1} {copilot -1 -1 7}'])
+
+    def test_other_lines_are_ignored(self):
+        self.assertEqual(self.board("5", "{}", "not json", '{"time":"soon"}'), ["ignored"] * 4)
+
+    def test_damaged_lines_do_not_crash_it(self):
+        self.assertEqual(self.board(self.message(), flag=["--fuzz"]), ["survived"])
 
 if __name__ == "__main__":
     unittest.main()
