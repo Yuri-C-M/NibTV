@@ -2,6 +2,7 @@
 // A creature has a place on the floor (x -1..1, depth z 0 back..1 front); the screen
 // position, size and drawing order all follow from that.
 #pragma once
+#include <initializer_list>
 #include "nib.h"
 
 static inline Color stateColor(const Palette &p, int st) {

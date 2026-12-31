@@ -124,6 +124,12 @@ int main(int, char **argv) {
   app.picAt = 0;
   app.pic = 0;
   save(app, "12-frame");
+  app.screen = S_SETTINGS, app.switchedAt = 0;
+  save(app, "13a-settings");
+  app.release(true);
+  for (int i = 0; i < 5; i++) app.release(true);
+  save(app, "13b-settings-edit");
+  app.menu.editing = false;
   app.screen = S_DESK;
   app.switchedAt = app.now;
   app.hold = 0;

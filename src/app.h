@@ -2,9 +2,10 @@
 #pragma once
 #include "games.h"
 #include "nursery.h"
+#include "settings.h"
 
-enum Screen { S_STATUS, S_NURSERY, S_DESK, S_HOP, S_STACK, S_FRAME, S_COUNT };
-static const char *const SCREEN_NAMES[] = {"Sessions", "Nursery", "Desk", "Hop", "Stack", "Frame"};
+enum Screen { S_STATUS, S_NURSERY, S_DESK, S_HOP, S_STACK, S_FRAME, S_SETTINGS, S_COUNT };
+static const char *const SCREEN_NAMES[] = {"Sessions", "Nursery", "Desk", "Hop", "Stack", "Frame", "Settings"};
 
 struct App {
   Palette pal;
@@ -13,6 +14,8 @@ struct App {
   Hop hop;
   Stack stk;
   Nursery nursery;
+  Settings set;
+  Menu menu;
   const Color *art = nullptr;  // ART_COUNT pictures of 240x240
   int screen = S_STATUS, pic = 0, prevPic = 0;
   uint32_t now = 0, switchedAt = 0, picAt = 0;
@@ -61,11 +64,30 @@ struct App {
   void release(bool tap) {
     hop.release();
     if (!tap || inGame()) return;
-    if (screen == S_NURSERY) nursery.callNext(pet), dirty = true;
+    if (screen == S_SETTINGS) menu.editing ? menu.down(now) : menu.open(now);
+    else if (screen == S_NURSERY) nursery.callNext(pet), dirty = true;
     else if (screen == S_FRAME) nextPicture();
   }
+  bool shown(int s) const { return s == S_SETTINGS || (set.screens >> s & 1); }
+  // A long hold: the next screen, or a change while editing the settings.
+  void longPress() {
+    if (screen == S_SETTINGS && menu.editing) {
+      menu.change(set, now);
+      dirty = true;
+    } else {
+      next();
+    }
+  }
+  // Where an alert should take you: the first session screen that is switched on.
+  void showAlert() {
+    if (playing() || screen == S_NURSERY) return;
+    int to = shown(S_STATUS) ? S_STATUS : shown(S_NURSERY) ? S_NURSERY : screen;
+    if (to != screen) screen = to, switchedAt = 0, menu.editing = false;
+  }
   void next() {
-    screen = (screen + 1) % S_COUNT;
+    menu.editing = false;
+    do screen = (screen + 1) % S_COUNT;
+    while (!shown(screen));
     switchedAt = now;
     hop.state = Hop::READY;
     stk.state = Stack::READY;
@@ -90,7 +112,8 @@ struct App {
       dirty = true;
     }
     if (screen == S_STACK) stk.step();
-    if (screen == S_FRAME && now - picAt > 20000) nextPicture();
+    if (screen == S_FRAME && now - picAt > set.slideMs()) nextPicture();
+    if (menu.editing && now - menu.touched > 20000) menu.editing = false;
   }
 
   // The wallpaper that belongs to the computer's current theme, if it is in the pack.
@@ -243,6 +266,7 @@ struct App {
       case S_DESK: drawDesk(cv); break;
       case S_HOP: hop.draw(cv, pal, 2, now); break;
       case S_STACK: stk.draw(cv, pal, now); break;
+      case S_SETTINGS: menu.draw(cv, pal, set, SCREEN_NAMES, host.net); break;
       default: drawFrame(cv);
     }
     if (screen != S_STATUS && screen != S_NURSERY && waiting()) {
@@ -262,14 +286,20 @@ struct App {
       int a = since < 900 ? 255 : 255 * (1300 - since) / 400;
       cv.round(58, 92, 124, 56, 18, pal.bg, a);
       cv.center(F_BODY, SCREEN_NAMES[screen], 120, 105, pal.fg, a);
-      for (int i = 0; i < S_COUNT; i++)
-        cv.round(83 + i * 13 - (i == screen ? 2 : 0), 131, i == screen ? 10 : 6, 6, 3, i == screen ? pal.accent : pal.muted, a);
+      int dots = 0, at = 0;
+      for (int i = 0; i < S_COUNT; i++) dots += shown(i);
+      for (int i = 0; i < S_COUNT; i++) {
+        if (!shown(i)) continue;
+        cv.round(120 - dots * 6.5f + at++ * 13 + (i == screen ? 0 : 2), 131, i == screen ? 10 : 6, 6, 3,
+                 i == screen ? pal.accent : pal.muted, a);
+      }
     }
     if (hold > 0) {  // the hold is registering
       cv.circle(120, 120, 34, pal.bg, 230);
       cv.arc(120, 120, 25, 6, 0, 1, pal.surface);
       cv.arc(120, 120, 25, 6, 0, hold, pal.accent);
-      cv.triangle(114, 110, 114, 130, 131, 120, pal.fg);
+      if (screen == S_SETTINGS && menu.editing) cv.circle(120, 120, 7, pal.fg);
+      else cv.triangle(114, 110, 114, 130, 131, 120, pal.fg);
     }
   }
 };

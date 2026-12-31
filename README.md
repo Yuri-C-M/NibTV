@@ -51,6 +51,10 @@ you give away, or a flash backup, as holding them; run `wifi.py off` first.
 
 Hold the touch pad to change screen.
 
+On **Settings**, tap to start editing. Then tap moves down the list and hold changes the
+highlighted value; hold on Done to finish. It covers brightness, dimming at night (22:00 to
+07:00), the flash when a session needs you, the slideshow speed and which screens are shown.
+
 | Screen | Tap |
 |---|---|
 | Sessions: the most urgent one, and a list | - |
@@ -59,6 +63,7 @@ Hold the touch pad to change screen.
 | Hop | jump (hold to jump higher) |
 | Stack | drop the block |
 | Frame: Omarchy wallpapers with a clock | next picture |
+| Settings | start editing |
 
 ### Creatures and states
 

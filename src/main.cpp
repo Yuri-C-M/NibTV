@@ -88,6 +88,7 @@ static void save() {
   prefs.putInt("hop", app.hop.best);
   prefs.putInt("stack", app.stk.best);
   prefs.putInt("screen", app.screen);
+  prefs.putBytes("settings", &app.set, sizeof app.set);
   app.dirty = false;
 }
 static void load() {
@@ -95,6 +96,8 @@ static void load() {
   app.hop.best = prefs.getInt("hop", 0);
   app.stk.best = prefs.getInt("stack", 0);
   app.screen = constrain(prefs.getInt("screen", 0), 0, S_COUNT - 1);
+  if (prefs.getBytesLength("settings") == sizeof app.set) prefs.getBytes("settings", &app.set, sizeof app.set);
+  app.set.check();
 }
 
 // ---- host link ----
@@ -142,7 +145,7 @@ static void handleLine(const char *line) {
     app.release(true);
     return;
   }
-  if (!strcmp(line, "hold")) return app.next();
+  if (!strcmp(line, "hold")) return app.longPress();
   if (!strcmp(line, "rgb")) {  // swap red and blue if the colours look wrong
     prefs.putBool("rgb", !prefs.getBool("rgb", false));
     ESP.restart();
@@ -210,10 +213,10 @@ static void applyUpdate(const char *line) {
     for (int i = 0; i < 8; i++) v[i] = c[i];
     app.pal.set(v);
   }
-  // A session that starts waiting brings up the status screen, except mid-game.
+  // A session that starts waiting brings up a session screen, except mid-game.
   if (!wasWaiting && app.waiting()) {
-    flashUntil = millis() + 3000;
-    if (!app.playing() && app.screen != S_STATUS && app.screen != S_NURSERY) app.screen = S_STATUS, app.switchedAt = 0;
+    if (app.set.flash) flashUntil = millis() + 3000;
+    app.showAlert();
   }
 }
 
@@ -262,7 +265,7 @@ static void readTouch() {
       held = true;
       app.hold = 0;
       app.hop.release();
-      app.next();
+      app.longPress();
     }
   }
   if (!down) base += (v - base) * 0.004f;
@@ -321,7 +324,8 @@ void loop() {
   }
   if (moved) {
     render();
-    backlight(app.now < flashUntil ? ((app.now / 250) % 2 ? 255 : 60) : 200);
+    uint8_t level = app.set.level(app.host.epoch ? app.clock().tm_hour : -1);
+    backlight(app.now < flashUntil ? ((app.now / 250) % 2 ? 255 : 40) : level);
   }
   // Saved after a change (not mid-game) and every five minutes, to spare the flash.
   if (!app.playing() && ((app.dirty && app.now - saved > 3000) || app.now - saved > 300000)) {
