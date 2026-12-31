@@ -160,7 +160,7 @@ struct App {
     if (wait) n.y -= fabsf(sinf(now / 180.0f)) * 7;
     drawNib(cv, pal, n);
 
-    char b[32];
+    char b[48];
     clockText(b, sizeof b);
     cv.right(F_CAPTION, b, 228, 12, pal.muted);
     if (shown > 3) {
