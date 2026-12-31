@@ -9,10 +9,12 @@ struct Settings {
   uint8_t flash = 1;       // flash the backlight when a session needs you
   uint8_t slide = 1;       // index into SLIDE_SECONDS
   uint8_t screens = 0x3F;  // one bit per screen that is shown, settings excluded
+  uint8_t sleep = 1;       // dim right down when the computer has been gone a while
+  // New settings go at the end, so that saved ones still load.
 
   // Makes whatever was read from storage safe to use.
   void check() {
-    brightness %= 4, night %= 2, flash %= 2, slide %= 4;
+    brightness %= 4, night %= 2, flash %= 2, slide %= 4, sleep %= 2;
     screens &= 0x3F;
     if (!screens) screens = 0x3F;
   }
@@ -29,7 +31,7 @@ struct Settings {
 };
 
 struct Menu {
-  static const int SCREENS = 6, ROWS = 4 + SCREENS + 1, VISIBLE = 5;
+  static const int SCREENS = 6, ROWS = 5 + SCREENS + 1, VISIBLE = 5;
   bool editing = false;
   int row = 0;
   uint32_t touched = 0;
@@ -44,9 +46,10 @@ struct Menu {
       case 1: s.night ^= 1; break;
       case 2: s.flash ^= 1; break;
       case 3: s.slide = (s.slide + 1) % 4; break;
+      case 4: s.sleep ^= 1; break;
       case ROWS - 1: editing = false; return false;
       default: {
-        uint8_t next = s.screens ^ (1 << (row - 4));
+        uint8_t next = s.screens ^ (1 << (row - 5));
         if (next) s.screens = next;  // one screen always stays
       }
     }
@@ -71,8 +74,9 @@ struct Menu {
       else if (i == 1) snprintf(label, sizeof label, "Night dimming"), toggle = true, set = s.night;
       else if (i == 2) snprintf(label, sizeof label, "Alert flash"), toggle = true, set = s.flash;
       else if (i == 3) snprintf(label, sizeof label, "Slideshow"), value = slides[s.slide];
+      else if (i == 4) snprintf(label, sizeof label, "Sleep when away"), toggle = true, set = s.sleep;
       else if (i == ROWS - 1) snprintf(label, sizeof label, "Done");
-      else snprintf(label, sizeof label, "Show %s", names[i - 4]), toggle = true, set = s.screens >> (i - 4) & 1;
+      else snprintf(label, sizeof label, "Show %s", names[i - 5]), toggle = true, set = s.screens >> (i - 5) & 1;
       cv.text(F_CAPTION, label, 24, y + 9, p.fg);
       if (toggle) {  // a switch
         cv.round(178, y + 6, 32, 16, 8, set ? p.good : mix(p.bg, p.fg, 60));

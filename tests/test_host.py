@@ -1,9 +1,10 @@
 """Tests for the computer side, on made-up log files. Run: python3 -m unittest discover tests"""
-import json, os, pathlib, socket, struct, subprocess, sys, tempfile, threading, time, unittest
+import json, os, pathlib, shlex, socket, struct, subprocess, sys, tempfile, threading, time, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "host"))
 import agents
+import doctor
 import link
 
 try:
@@ -36,6 +37,15 @@ class Hook(unittest.TestCase):
     def test_broken_input_is_ignored(self):
         done = subprocess.run([sys.executable, str(ROOT / "host/nib_hook.py")], input="not json", text=True, capture_output=True)
         self.assertEqual((done.returncode, done.stdout), (0, ""))
+
+class Doctor(unittest.TestCase):
+    def test_hooks(self):
+        def settings(command):
+            return {"hooks": {"Stop": [{"hooks": [{"command": command}]}]}}
+        self.assertIsNone(doctor.hook_problem(settings(f"python3 {shlex.quote(str(ROOT / 'host/nib_hook.py'))} || true")))
+        self.assertIn("another copy", doctor.hook_problem(settings("python3 /elsewhere/host/nib_hook.py")))
+        self.assertIn("not installed", doctor.hook_problem({}))
+        self.assertRegex(doctor.wanted_version(), r"^\d+\.\d+\.\d+$")
 
 class Codex(unittest.TestCase):
     def state(self, *events):

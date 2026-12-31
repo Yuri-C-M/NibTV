@@ -60,13 +60,19 @@ Updates are encrypted and authenticated with AES-256-GCM, and a recorded one can
 The Wi-Fi password and the key are stored unencrypted in the board's flash, so treat a board
 you give away, or a flash backup, as holding them; run `wifi.py off` first.
 
+## If nothing shows up
+
+    ./setup.sh doctor
+
+It checks the computer, the board and the link between them, and says what to do.
+
 ## Using it
 
 Hold the touch pad to change screen.
 
 On **Settings**, tap to start editing. Then tap moves down the list and hold changes the
 highlighted value; hold on Done to finish. It covers brightness, dimming at night (22:00 to
-07:00), the flash when a session needs you, the slideshow speed and which screens are shown.
+07:00), sleeping when the computer has been away for five minutes, the flash when a session needs you, the slideshow speed and which screens are shown.
 
 | Screen | Tap |
 |---|---|

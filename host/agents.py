@@ -5,8 +5,8 @@ this module. States: thinking, working, reply, done, idle, stalled, limit, error
 import glob, json, os, pathlib, re, time
 
 HOME = pathlib.Path.home()
-RUN = pathlib.Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"))
-HOOKS = RUN / "nib-sessions"
+RUN = os.environ.get("XDG_RUNTIME_DIR")
+HOOKS = pathlib.Path(RUN, "nib-sessions") if RUN else pathlib.Path(f"/tmp/nib-sessions-{os.getuid()}")
 
 STALL_THINKING = 240   # seconds with nothing written while the model should be answering
 STALL_WORKING = 900    # a single tool may honestly run a long time

@@ -4,6 +4,7 @@
 #include <LovyanGFX.hpp>
 #include <Preferences.h>
 #include "app.h"
+#include "version.h"
 #include "wifi_link.h"
 
 struct Panel : lgfx::LGFX_Device {
@@ -96,7 +97,8 @@ static void load() {
   app.hop.best = prefs.getInt("hop", 0);
   app.stk.best = prefs.getInt("stack", 0);
   app.screen = constrain(prefs.getInt("screen", 0), 0, S_COUNT - 1);
-  if (prefs.getBytesLength("settings") == sizeof app.set) prefs.getBytes("settings", &app.set, sizeof app.set);
+  size_t saved = prefs.getBytesLength("settings");
+  if (saved && saved <= sizeof app.set) prefs.getBytes("settings", &app.set, saved);
   app.set.check();
 }
 
@@ -151,8 +153,8 @@ static void handleLine(const char *line) {
     ESP.restart();
   }
   if (!strcmp(line, "info")) {
-    Serial.printf("screen=%s heap=%u touch=%d frame=%ums\n", SCREEN_NAMES[app.screen], ESP.getFreeHeap(),
-                  touchRead(PIN_TOUCH), (unsigned)frameMs);
+    Serial.printf("screen=%s heap=%u touch=%d frame=%ums version=%s\n", SCREEN_NAMES[app.screen], ESP.getFreeHeap(),
+                  touchRead(PIN_TOUCH), (unsigned)frameMs, NIB_VERSION);
     return;
   }
   if (!strncmp(line, "wifi", 4)) return wifiCommand(line + 4);
@@ -324,7 +326,7 @@ void loop() {
   }
   if (moved) {
     render();
-    uint8_t level = app.set.level(app.host.epoch ? app.clock().tm_hour : -1);
+    uint8_t level = app.asleep() ? 6 : app.set.level(app.host.epoch ? app.clock().tm_hour : -1);
     backlight(app.now < flashUntil ? ((app.now / 250) % 2 ? 255 : 40) : level);
   }
   // Saved after a change (not mid-game) and every five minutes, to spare the flash.

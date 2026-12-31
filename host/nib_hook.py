@@ -2,7 +2,8 @@
 """Claude Code hook: records what each session is doing, for Nib. Prints nothing."""
 import json, os, pathlib, sys, time
 
-STATE = pathlib.Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "nib-sessions"
+RUN = os.environ.get("XDG_RUNTIME_DIR")
+STATE = pathlib.Path(RUN, "nib-sessions") if RUN else pathlib.Path(f"/tmp/nib-sessions-{os.getuid()}")
 
 def main():
     e = json.load(sys.stdin)

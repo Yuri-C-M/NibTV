@@ -17,7 +17,7 @@ int main() {
   assert(a.menu.editing && a.menu.row == 0);
   a.longPress();
   assert(a.screen == S_SETTINGS && a.set.brightness == 3);
-  for (int i = 0; i < 4; i++) tap(a);  // down to "Show Sessions"
+  for (int i = 0; i < 5; i++) tap(a);  // down to "Show Sessions"
   a.longPress();
   assert(!a.shown(S_STATUS));
 
@@ -41,6 +41,21 @@ int main() {
   assert(s.level(12) == 200 && s.level(23) == 25 && s.level(-1) == 200);
   s.night = 0;
   assert(s.level(23) == 200);
+
+  // it sleeps only when the computer and you have both been away, and a touch wakes it
+  static App b;
+  b.now = 299000;
+  assert(!b.asleep());
+  b.now = 400000;
+  assert(b.asleep());
+  b.host.rx = b.now - 1000;
+  assert(!b.asleep());
+  b.host.rx = 0;
+  b.press();
+  assert(!b.asleep());
+  b.now += 301000;
+  b.set.sleep = 0;
+  assert(!b.asleep());
 
   // damaged storage is made safe
   Settings bad;

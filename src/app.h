@@ -18,7 +18,7 @@ struct App {
   Menu menu;
   const Color *art = nullptr;  // ART_COUNT pictures of 240x240
   int screen = S_STATUS, pic = 0, prevPic = 0;
-  uint32_t now = 0, switchedAt = 0, picAt = 0;
+  uint32_t now = 0, switchedAt = 0, picAt = 0, touchedAt = 0;
   float hold = 0;  // 0..1 towards changing screen
   bool dirty = false;
 
@@ -32,6 +32,11 @@ struct App {
     if (online())
       for (int i = 0; i < host.n; i++) k += host.s[i].state == st;
     return k;
+  }
+  // Nothing from the computer and nobody touching it for five minutes.
+  bool asleep() const {
+    const uint32_t AFTER = 300000;
+    return set.sleep && !playing() && now - host.rx > AFTER && now - touchedAt > AFTER;
   }
   bool waiting() const { return count(ST_REPLY) > 0; }
   bool busy() const { return count(ST_WORKING) || count(ST_THINKING) || count(ST_TIDYING); }
@@ -55,6 +60,7 @@ struct App {
 
   // ---- input ----
   void press() {
+    touchedAt = now;
     if (screen == S_HOP) {
       hop.press();
     } else if (screen == S_STACK && stk.press()) {
