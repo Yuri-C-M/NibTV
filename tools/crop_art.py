@@ -24,7 +24,8 @@ for theme, names in PICKS.items():
     for name, x in names.items():
         src = glob.glob(f"/usr/share/omarchy/themes/{theme}/backgrounds/{name}.*")
         if not src:
-            sys.exit(f"missing wallpaper: {theme}/{name}")
+            print(f"skipping {theme}/{name}: not installed")
+            continue
         src = src[0] + "[0]"
         w, h = map(int, subprocess.check_output(["magick", "identify", "-format", "%w %h", src]).split())
         width = round(w * 240 / h)

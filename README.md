@@ -1,6 +1,40 @@
 # Nib TV
 
-Desk companion for the NM-TV-154 (the "NerdMiner TV"). Hold the touch pad to change screen.
+A tiny desk companion that turns an **NM-TV-154** (the "NerdMiner TV" mini miner) into a
+nursery for your AI coding sessions. Every open session is a creature: it works when the
+session works, waves when it needs a reply and sleeps when the plan runs out.
+
+![Screens](docs/screens.png)
+
+## What you need
+
+- An NM-TV-154: classic ESP32, 4 MB flash, 240x240 ST7789, one touch pad, CH340 USB.
+  The look-alike ESP32-C2 and ESP8266 mini TVs are **not** supported.
+- Linux with systemd and Python 3.11 or newer. Developed on [Omarchy](https://omarchy.org);
+  elsewhere it uses built-in colours and pictures.
+- Any of: Claude Code, Codex, Copilot CLI, pi, Antigravity.
+
+## Install
+
+**Back up the original firmware first.** The miner firmware is licensed per device, and a
+full backup is the way back to it. It may hold your Wi-Fi password and wallet, so keep it private.
+
+    esptool.py --port PORT read_flash 0 0x400000 stock-backup.bin    # before anything else
+
+    ./setup.sh            # installs tools and builds
+    ./setup.sh flash      # writes the board
+    ./setup.sh install    # Claude Code hooks, status line and the background bridge
+
+`PORT` is usually `/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0`. If you get "permission
+denied", add yourself to the group that owns it (`uucp` or `dialout`) and log in again.
+The build flashes only a CH340 port, so other ESP32 boards you have plugged in are left alone.
+Set `NIB_PORT` if the bridge should use a different one.
+
+To go back: `esptool.py --port PORT write_flash 0 stock-backup.bin`.
+
+## Using it
+
+Hold the touch pad to change screen.
 
 | Screen | Tap |
 |---|---|
@@ -37,20 +71,29 @@ States: needs you, out of usage, error, stalled (no output for 4 minutes while t
 | Pinwheel | Copilot | premium requests used this month (the allowance is not recorded) |
 | Star lamp, mushroom light | Antigravity, pi | present while open; they record no usage |
 
-    tools/demo.py                    # two minutes of made-up sessions showing every state
+## Privacy and what it changes
+
+The bridge reads session state, session titles, model names and usage figures from files on
+your computer and sends them to the board over USB. It reads logs that contain your
+conversations, but sends none of that text, and nothing goes over a network.
+
+`./setup.sh install` adds hooks and a status line to `~/.claude/settings.json` (a copy of the
+old file is kept beside it, and a status line you already have is left alone) and a `nib`
+user service. `python3 host/install.py --remove` takes them out.
+
+## Developing
+
+    tools/check.sh                   # tests, warnings and a render of every screen
+    tools/preview.sh sheet.png       # see the screens without the board
+    tools/demo.py                    # two minutes of made-up sessions on the board
     python3 host/agents.py           # what the computer currently sees
-
-Colours follow the current Omarchy theme.
-
-    ~/pioenv/bin/pio run -t upload   # build and flash (stop the service first)
-    python3 tools/crop_art.py        # first: cut the pictures from your Omarchy wallpapers
-    .venv/bin/python tools/make_assets.py  # before the first build (writes art.bin), and after changing art/
-    tools/preview.sh sheet.png       # render every screen on the computer
-    python3 host/install.py          # hooks and service; --remove undoes it
     systemctl --user stop nib        # free the port for flashing or tools/shot.py
 
-Original NMMiner firmware: `../tvminer-backup/` (4 MB, keep private). Restore with
+The screens are plain C++ with no hardware code (`src/app.h`, `nursery.h`, `games.h`,
+`gfx.h`), so they run on a computer as they do on the board. `src/main.cpp` is the hardware.
+To support another tool, add a reader to `host/agents.py`.
 
-    esptool.py --port /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0 write_flash 0 <backup.bin>
+Pictures in `art/` (PNG or JPG, named `theme~title.png`, 26 at most) are used by the Frame
+screen. If red and blue look swapped on your panel: `.venv/bin/python tools/shot.py rgb`.
 
-If red and blue are swapped, send `rgb` to the board: `.venv/bin/python tools/shot.py rgb`.
+Fonts and libraries: see [THIRD_PARTY.md](THIRD_PARTY.md).

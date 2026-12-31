@@ -119,6 +119,8 @@ inline void Particles::draw(Canvas &cv) const {
 }
 
 enum Mood { M_HAPPY, M_IDLE, M_SLEEPY, M_BUSY, M_ALARM, M_HURT, M_THINK, M_DIZZY };
+// The face for each State, in the order of that enum.
+static const Mood STATE_MOODS[] = {M_ALARM, M_SLEEPY, M_HURT, M_DIZZY, M_BUSY, M_THINK, M_BUSY, M_HAPPY, M_IDLE};
 
 struct NibLook {
   float x, y, r;  // feet position and body radius

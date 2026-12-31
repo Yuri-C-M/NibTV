@@ -415,8 +415,7 @@ struct Nursery {
     const Session &q = s[i];
     float k = scale(a.z), x = screenX(a.x, a.z), y = screenY(a.z), r = 21 * k;
     int st = q.state;
-    static const Mood moods[] = {M_ALARM, M_SLEEPY, M_HURT, M_DIZZY, M_BUSY, M_THINK, M_BUSY, M_HAPPY, M_IDLE};
-    Mood mood = moods[st];
+    Mood mood = STATE_MOODS[st];
     if (st == ST_IDLE && a.act == Critter::REST && !a.moving) mood = M_SLEEPY;
     if (st == ST_IDLE && a.act == Critter::CHAT && !a.moving && (clock / 20 + i) % 3 == 0) mood = M_HAPPY;
     if (i == focus) cv.ellipse(x, y + 1, r * 1.35f, r * 0.42f, p.fg, 120);

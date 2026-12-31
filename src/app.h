@@ -104,7 +104,7 @@ struct App {
   // The list arrives sorted by urgency, so the first entry is the one to show.
   void drawStatus(Canvas &cv) const {
     int shown = online() ? host.n : 0;
-    int st = shown ? host.s[0].state : ST_IDLE;
+    int st = shown ? int(host.s[0].state) : int(ST_IDLE);
     bool wait = st == ST_REPLY, work = st == ST_WORKING || st == ST_THINKING || st == ST_TIDYING;
     Color col = shown ? stateColor(pal, st) : pal.muted;
     float pulse = 0.5f + 0.5f * sinf(now / 220.0f);
@@ -119,8 +119,7 @@ struct App {
     } else if (shown && st != ST_IDLE) {
       cv.arc(120, 74, 56, 5, 0, 1, col);
     }
-    static const Mood moods[] = {M_ALARM, M_SLEEPY, M_HURT, M_DIZZY, M_BUSY, M_THINK, M_BUSY, M_HAPPY, M_IDLE};
-    NibLook n{120, 106, 32, shown ? host.s[0].stage : 1, shown ? moods[st] : online() ? M_IDLE : M_SLEEPY, now};
+    NibLook n{120, 106, 32, shown ? int(host.s[0].stage) : 1, shown ? STATE_MOODS[st] : online() ? M_IDLE : M_SLEEPY, now};
     if (shown) n.species = host.s[0].species, n.tint = modelColor(n.species, host.s[0].model);
     if (wait) n.y -= fabsf(sinf(now / 180.0f)) * 7;
     drawNib(cv, pal, n);
