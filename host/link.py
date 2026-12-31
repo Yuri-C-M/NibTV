@@ -1,5 +1,5 @@
 """The two ways to reach the board: the USB cable, or Wi-Fi (see src/wifi_link.h)."""
-import json, os, pathlib, socket, struct
+import json, os, pathlib, socket, struct, time
 
 PORT = os.environ.get("NIB_PORT", "/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0")
 CONFIG = pathlib.Path.home() / ".config/nib/wifi.json"  # holds the key: owner only
@@ -13,6 +13,17 @@ def open_serial():
     p.exclusive = True
     p.open()
     return p
+
+def ask(port, line, prefix, wait=3):
+    """Sends one command over the cable and returns the first answer starting with prefix, or ""."""
+    port.reset_input_buffer()
+    port.write(line.encode() + b"\n")
+    end = time.time() + wait
+    while time.time() < end:
+        answer = port.readline().decode(errors="replace").strip()
+        if answer.startswith(prefix):
+            return answer
+    return ""
 
 class Usb:
     name = "USB"

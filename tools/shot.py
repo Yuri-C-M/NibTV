@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Drive and screenshot Nib: shot.py command ... shot:out.png. Stop the nib service first."""
-import os, subprocess, sys, time
-import serial
+import pathlib, subprocess, sys, time
 
-p = serial.Serial()
-p.port, p.baudrate, p.timeout = os.environ.get("NIB_PORT", "/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0"), 460800, 3
-p.dtr = p.rts = False
-p.open()
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "host"))
+import link
+
+p = link.open_serial()
+p.timeout = 3
 time.sleep(1.5)
 def shot(out):
     p.reset_input_buffer()

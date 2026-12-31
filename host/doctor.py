@@ -83,11 +83,7 @@ def check_board():
     try:
         port = link.open_serial()
         time.sleep(4)  # opening the port restarts the board
-        port.reset_input_buffer()
-        port.write(b"info\n")
-        end = time.time() + 3
-        while time.time() < end and not answer.startswith("screen="):
-            answer = port.readline().decode(errors="replace").strip()
+        answer = link.ask(port, "info", "screen=")
         port.close()
     except OSError as e:
         say(False, f"could not use the port: {e}", "close other programs that have it open")

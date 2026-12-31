@@ -45,33 +45,6 @@ To publish it with GitHub Pages, set Pages to "GitHub Actions" in the repository
 run the **Browser installer** workflow. The page only appears when you do both, and a Pages
 site is public.
 
-## Wi-Fi mode
-
-With the board still plugged into the computer, after installing:
-
-    .venv/bin/python host/wifi.py setup
-
-It asks for your network name and password (2.4 GHz only), sends them to the board over the
-cable and saves a shared key in `~/.config/nib/wifi.json`. After that the board can run from
-any USB charger within range. The bridge uses the cable when it is plugged into this computer
-and Wi-Fi when it is not. `wifi.py status`, `test` and `off` do what they say.
-
-Updates are encrypted and authenticated with AES-256-GCM, and a recorded one cannot be replayed.
-The Wi-Fi password and the key are stored unencrypted in the board's flash, so treat a board
-you give away, or a flash backup, as holding them; run `wifi.py off` first.
-
-## If nothing shows up
-
-    ./setup.sh doctor
-
-It checks the computer, the board and the link between them, and says what to do.
-
-## Themes
-
-By default the board wears your desktop's colours. Settings also has these built in:
-
-![The nursery in each built-in theme](docs/themes.png)
-
 ## Using it
 
 Hold the touch pad to change screen.
@@ -87,7 +60,7 @@ highlighted value; hold on Done to finish. It covers the colour theme (the compu
 | Desk: clock, CPU, RAM, temperature, battery, music | - |
 | Hop | jump (hold to jump higher) |
 | Stack | drop the block |
-| Frame: Omarchy wallpapers with a clock | next picture |
+| Frame: pictures with a clock (your Omarchy wallpapers, or your own) | next picture |
 | Settings | start editing |
 
 ### Creatures and states
@@ -115,6 +88,33 @@ States: needs you, out of usage, error, stalled (no output for 4 minutes while t
 | Fish tank | Codex | the same, from its log |
 | Pinwheel | Copilot | premium requests used this month (the allowance is not recorded) |
 | Star lamp, mushroom light | Antigravity, pi | present while open; they record no usage |
+
+## Themes
+
+By default the board wears your desktop's colours. Settings also has these built in:
+
+![The nursery in each built-in theme](docs/themes.png)
+
+## Wi-Fi mode
+
+With the board still plugged into the computer, after installing:
+
+    .venv/bin/python host/wifi.py setup
+
+It asks for your network name and password (2.4 GHz only), sends them to the board over the
+cable and saves a shared key in `~/.config/nib/wifi.json`. After that the board can run from
+any USB charger within range. The bridge uses the cable when it is plugged into this computer
+and Wi-Fi when it is not. `wifi.py status`, `test` and `off` do what they say.
+
+Updates are encrypted and authenticated with AES-256-GCM, and a recorded one cannot be replayed.
+The Wi-Fi password and the key are stored unencrypted in the board's flash, so treat a board
+you give away, or a flash backup, as holding them; run `wifi.py off` first.
+
+## If nothing shows up
+
+    ./setup.sh doctor
+
+It checks the computer, the board and the link between them, and says what to do.
 
 ## Privacy and what it changes
 

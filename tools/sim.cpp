@@ -146,8 +146,8 @@ int main(int, char **argv) {
   app.stk.state = Stack::RUN, app.hop.state = Hop::READY;
   for (int t = 0; t < THEME_COUNT; t++) {
     app.set.theme = t + 1, app.applyTheme();
-    const int screens[] = {S_STATUS, S_NURSERY, S_HOP, S_STACK, S_SETTINGS};
-    for (int k = 0; k < 5; k++) {
+    const int screens[] = {S_STATUS, S_NURSERY, S_HOP, S_STACK, S_SETTINGS, S_DESK};
+    for (int k = 0; k < 6; k++) {
       app.screen = screens[k];
       char name[32];
       snprintf(name, sizeof name, "theme-%02d-%d", t, k);

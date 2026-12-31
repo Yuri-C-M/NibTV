@@ -1,4 +1,4 @@
-// The six screens and everything that moves between them. No hardware in here.
+// The screens and everything that moves between them. No hardware in here.
 #pragma once
 #include "games.h"
 #include "nursery.h"
@@ -204,12 +204,29 @@ struct App {
     cv.center(F_CAPTION, label, x, 165, pal.muted);
   }
 
+  // Drawn from the theme's colours, so it costs no flash.
+  void landscape(Canvas &cv) const {
+    cv.gradient(0, 240, pal.bg, mix(pal.bg, pal.accent, 140));
+    Color sun = pal.dark ? mix(pal.warn, pal.accent, 128) : hex(0xffc85c);  // a light sky wants a real yellow
+    cv.glow(219, 44, 36, sun, 90);
+    cv.circle(219, 44, 13, sun);  // in the corner, clear of the clock and date
+    Color far = mix(pal.bg, pal.good, 120), near = mix(pal.bg, pal.good, 200);
+    cv.triangle(-60, 240, 62, 112, 184, 240, far);
+    cv.triangle(80, 240, 190, 142, 300, 240, far);
+    cv.triangle(-30, 240, 112, 168, 254, 240, near);
+  }
+
   void drawDesk(Canvas &cv) const {
-    int w = themePicture();
-    if (w >= 0 && art) cv.picture(art + w * 57600);
-    else cv.gradient(0, 240, mix(pal.bg, pal.accent, 50), pal.bg);
-    cv.gradient(0, 120, pal.bg, pal.bg, 215, 90);
-    cv.gradient(120, 240, pal.bg, pal.bg, 90, 190);
+    int w = set.theme ? -1 : themePicture();
+    bool photo = w >= 0 && art;
+    if (photo) {  // dimmed so that the text stays readable
+      cv.picture(art + w * 57600);
+      cv.gradient(0, 120, pal.bg, pal.bg, 215, 90);
+      cv.gradient(120, 240, pal.bg, pal.bg, 90, 190);
+    } else {
+      landscape(cv);
+    }
+    int card = photo ? 215 : 165;
     char b[40];
     clockText(b, sizeof b);
     cv.center(F_HUGE, b, 121, 24, 0, 110);
@@ -222,11 +239,11 @@ struct App {
       snprintf(b, sizeof b, "%s, %d %s", D[tm.tm_wday], tm.tm_mday, M[tm.tm_mon]);
       cv.center(F_BODY, b, 120, 82, pal.fg, 220);
     }
-    cv.round(10, 108, 220, 76, 16, pal.bg, 215);
+    cv.round(10, 108, 220, 76, 16, pal.bg, card);
     gauge(cv, 50, "CPU", online() ? host.cpu : 0, "%", pal.accent);
     gauge(cv, 120, "Memory", online() ? host.mem : 0, "%", pal.good);
     gauge(cv, 190, "Temp C", online() ? host.temp : 0, "", host.temp > 80 ? pal.bad : pal.warn);
-    cv.round(10, 192, 220, 38, 14, pal.bg, 215);
+    cv.round(10, 192, 220, 38, 14, pal.bg, card);
     if (online() && host.song[0]) {
       for (int i = 0; i < 4; i++) {
         float h = 5 + 13 * fabsf(sinf(now / (150.0f + i * 37) + i * 1.7f));
@@ -304,14 +321,14 @@ struct App {
             snprintf(b, sizeof b, "%s needs you", host.s[i].name);
           }
           float w = Canvas::width(F_CAPTION, b) + 28;
-          float y = playing() ? 214 : 8;
+          float y = playing() ? 214 : screen == S_DESK ? 204 : 8;  // clear of the desk's clock
           cv.round(120 - w / 2, y, w, 24, 12, pal.bad);
           cv.center(F_CAPTION, b, 120, y + 6, 0xFFFF);
           break;
         }
     }
     uint32_t since = now - switchedAt;
-    if (switchedAt && since < 1300) {  // where you are among the six screens
+    if (switchedAt && since < 1300) {  // where you are among the screens
       int a = since < 900 ? 255 : 255 * (1300 - since) / 400;
       cv.round(58, 92, 124, 56, 18, pal.bg, a);
       cv.center(F_BODY, SCREEN_NAMES[screen], 120, 105, pal.fg, a);

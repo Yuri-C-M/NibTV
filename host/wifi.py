@@ -11,15 +11,8 @@ import getpass, json, os, secrets, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import link
 
-def ask(port, line, prefix="WIFI ", wait=3):
-    port.reset_input_buffer()
-    port.write(line.encode() + b"\n")
-    end = time.time() + wait
-    while time.time() < end:
-        answer = port.readline().decode(errors="replace").strip()
-        if answer.startswith(prefix):
-            return answer[len(prefix):]
-    return ""
+def ask(port, line, wait=3):
+    return link.ask(port, line, "WIFI ", wait).removeprefix("WIFI ")
 
 def fields(answer):
     return dict(part.split("=", 1) for part in answer.split() if "=" in part)
