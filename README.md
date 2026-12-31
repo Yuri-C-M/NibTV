@@ -66,12 +66,18 @@ you give away, or a flash backup, as holding them; run `wifi.py off` first.
 
 It checks the computer, the board and the link between them, and says what to do.
 
+## Themes
+
+By default the board wears your desktop's colours. Settings also has these built in:
+
+![The nursery in each built-in theme](docs/themes.png)
+
 ## Using it
 
 Hold the touch pad to change screen.
 
 On **Settings**, tap to start editing. Then tap moves down the list and hold changes the
-highlighted value; hold on Done to finish. It covers brightness, dimming at night (22:00 to
+highlighted value; hold on Done to finish. It covers the colour theme (the computer's own, or one of 11 built in), brightness, dimming at night (22:00 to
 07:00), sleeping when the computer has been away for five minutes, the flash when a session needs you, the slideshow speed and which screens are shown.
 
 | Screen | Tap |

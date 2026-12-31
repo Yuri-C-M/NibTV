@@ -100,6 +100,7 @@ static void load() {
   size_t saved = prefs.getBytesLength("settings");
   if (saved && saved <= sizeof app.set) prefs.getBytes("settings", &app.set, saved);
   app.set.check();
+  app.applyTheme();
 }
 
 // ---- host link ----

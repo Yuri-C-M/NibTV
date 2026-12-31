@@ -77,7 +77,9 @@ template <class A>
 bool takeUpdate(A &app, const char *line, uint32_t ms) {
   app.now = ms;
   bool wasWaiting = app.waiting();
-  if (!applyUpdate(line, app.host, app.pal, ms) || wasWaiting || !app.waiting()) return false;
+  if (!applyUpdate(line, app.host, app.hostPal, ms)) return false;
+  app.applyTheme();
+  if (wasWaiting || !app.waiting()) return false;
   app.showAlert();  // brings up a session screen, except mid-game
   return true;
 }

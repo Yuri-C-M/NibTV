@@ -8,7 +8,8 @@ enum Screen { S_STATUS, S_NURSERY, S_DESK, S_HOP, S_STACK, S_FRAME, S_SETTINGS, 
 static const char *const SCREEN_NAMES[] = {"Sessions", "Nursery", "Desk", "Hop", "Stack", "Frame", "Settings"};
 
 struct App {
-  Palette pal;
+  Palette pal;      // the colours in use
+  Palette hostPal;  // the computer's, used while the theme setting is "Computer"
   Host host;
   Pet pet;
   Hop hop;
@@ -26,7 +27,13 @@ struct App {
 
   App() {
     static const uint32_t c[] = {0x05182e, 0x0a2540, 0xf6dcac, 0x3f8f8a, 0xfaa968, 0xf85525, 0x028391, 0xe97b3c};
-    pal.set(c);
+    hostPal.set(c);
+    applyTheme();
+  }
+  // Call after the theme setting or the computer's colours change.
+  void applyTheme() {
+    if (set.theme) pal.set(THEMES[set.theme - 1].c);
+    else pal = hostPal;
   }
   bool online() const { return host.rx && now - host.rx < 8000; }
   int count(int st) const {
@@ -83,6 +90,7 @@ struct App {
   void longPress() {
     if (screen == S_SETTINGS && menu.editing) {
       menu.change(set, now);
+      applyTheme();
       dirty = true;
     } else {
       next();
@@ -144,7 +152,7 @@ struct App {
     bool wait = st == ST_REPLY, work = st == ST_WORKING || st == ST_THINKING || st == ST_TIDYING;
     Color col = shown ? stateColor(pal, st) : pal.muted;
     float pulse = 0.5f + 0.5f * sinf(now / 220.0f);
-    cv.gradient(0, 240, wait ? mix(pal.bg, pal.bad, 40 + (int)(70 * pulse)) : pal.bg, mix(pal.bg, 0, 60));
+    cv.gradient(0, 240, wait ? mix(pal.bg, pal.bad, 40 + (int)(70 * pulse)) : pal.bg, pal.deep);
     cv.glow(120, 74, 92, col, work ? 90 + (int)(30 * sinf(now / 500.0f)) : 85);
     cv.arc(120, 74, 56, 5, 0, 1, pal.surface);
     if (work) {
@@ -288,7 +296,13 @@ struct App {
       for (int i = 0; i < host.n; i++)
         if (host.s[i].state == ST_REPLY) {
           char b[48];
-          snprintf(b, sizeof b, "%.16s needs you", host.s[i].name);
+          int n = strlen(host.s[i].name);
+          if (n > 16) {  // cut a long title at a tidy place
+            for (n = 14; n > 1 && host.s[i].name[n - 1] == ' '; n--) {}
+            snprintf(b, sizeof b, "%.*s.. needs you", n, host.s[i].name);
+          } else {
+            snprintf(b, sizeof b, "%s needs you", host.s[i].name);
+          }
           float w = Canvas::width(F_CAPTION, b) + 28;
           float y = playing() ? 214 : 8;
           cv.round(120 - w / 2, y, w, 24, 12, pal.bad);

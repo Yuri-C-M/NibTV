@@ -19,8 +19,10 @@ int main() {
   a.screen = S_SETTINGS;
   tap(a);
   assert(a.menu.editing && a.menu.row == 0);
-  a.longPress();
-  assert(a.screen == S_SETTINGS && a.set.brightness == 3);
+  a.longPress();  // the theme is first, and shows at once
+  assert(a.screen == S_SETTINGS && a.set.theme == 1 && a.pal.bg == hex(THEMES[0].c[0]));
+  tap(a), a.longPress();
+  assert(a.set.brightness == 3);
   for (int i = 0; i < 5; i++) tap(a);  // down to "Show Sessions"
   a.longPress();
   assert(!a.shown(S_STATUS));
@@ -80,6 +82,15 @@ int main() {
   assert(d.screen == S_STATUS && d.waiting());
   assert(!takeUpdate(d, "{\"time\":2,\"agents\":[{\"s\":\"reply\"}]}", 6000));  // only once
   assert(!takeUpdate(d, "not an update", 7000));
+
+  // a chosen theme stays when the computer sends its colours, and "Computer" goes back to them
+  static App e;
+  const char *colours = "{\"time\":1,\"theme\":[1118481,2236962,16777215,8947848,16711680,16711680,65280,16776960]}";
+  e.set.theme = 2, e.applyTheme();
+  takeUpdate(e, colours, 100);
+  assert(e.pal.bg == hex(THEMES[1].c[0]));
+  e.set.theme = 0, e.applyTheme();
+  assert(e.pal.bg == hex(0x111111));
 
   // damaged storage is made safe
   Settings bad;

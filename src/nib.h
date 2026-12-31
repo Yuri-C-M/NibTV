@@ -3,11 +3,23 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
+#include <initializer_list>
 #include "art_index.h"
 #include "gfx.h"
 
 struct Palette {
   Color bg, surface, fg, muted, accent, good, warn, bad, ink, night;
+  bool dark = true;
+  Color deep;  // the foot of a plain background
+  // For scenes set at night, which stay dark under a light theme: text and stars turn pale.
+  Palette atNight() const {
+    Palette s = *this;
+    if (!dark) {
+      s.fg = mix(bg, 0xFFFF, 90), s.muted = mix(night, s.fg, 150);
+      for (Color *c : {&s.accent, &s.good, &s.warn, &s.bad}) *c = mix(*c, 0xFFFF, 65);
+    }
+    return s;
+  }
   // Eight theme colours: background, raised background, text, dim text, accent, red, green, yellow.
   void set(const uint32_t *c) {
     bg = hex(c[0]);
@@ -18,9 +30,10 @@ struct Palette {
     bad = hex(c[5]);
     good = readable(hex(c[6]));
     warn = readable(hex(c[7]));
-    bool dark = luma(bg) < luma(fg);
+    dark = luma(bg) < luma(fg);
     ink = dark ? mix(bg, 0, 60) : mix(fg, 0, 60);
     night = dark ? bg : mix(fg, 0, 40);
+    deep = dark ? mix(bg, 0, 60) : mix(bg, surface, 160);
   }
   Color readable(Color c) const {
     for (int i = 0; i < 4 && abs(luma(c) - luma(bg)) < 110; i++) c = mix(c, fg, 70);

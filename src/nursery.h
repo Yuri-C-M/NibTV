@@ -251,7 +251,12 @@ struct Nursery {
   void room(Canvas &cv, const Palette &p, int hour, uint32_t t) const {
     bool night = hour >= 19 || hour < 7;
     Color wall = mix(p.night, p.good, 62), wallHi = mix(p.night, p.good, 36), side = mix(p.night, p.good, 44);
-    Color floor = mix(hex(0xb98a5c), p.night, night ? 120 : 70), line = mix(floor, 0, 60);
+    Color floor = mix(hex(0xb98a5c), p.night, night ? 120 : 70);
+    if (!p.dark) {  // a light theme gets a light room
+      wall = mix(p.bg, p.good, 70), wallHi = mix(p.bg, p.good, 30), side = mix(p.bg, p.good, 105);
+      floor = mix(hex(0xd9ae7a), p.bg, night ? 30 : 70);
+    }
+    Color line = mix(floor, 0, 60);
     cv.gradient(0, 108, wallHi, wall);
     // side walls lean in, which is what makes it read as a box
     cv.triangle(0, 0, 22, 108, 0, 108, side);
@@ -259,15 +264,16 @@ struct Nursery {
     cv.triangle(0, 108, 22, 108, 0, 150, side);
     cv.triangle(240, 0, 218, 108, 240, 108, side);
     cv.triangle(240, 108, 218, 108, 240, 150, side);
-    cv.gradient(108, 240, mix(floor, 0, 70), floor);
+    cv.gradient(108, 240, mix(floor, 0, p.dark ? 70 : 35), floor);
     for (int i = -6; i <= 6; i++) cv.line(120 + i * 17, 108, 120 + i * 42, 240, 1.2f, line, 130);
     for (int y = 108, gap = 7; y < 240; y += gap, gap += 4) cv.rect(0, y, 240, 1, line, 90);
     cv.triangle(0, 108, 22, 108, 0, 150, side);
     cv.triangle(240, 108, 218, 108, 240, 150, side);
     cv.rect(22, 105, 196, 4, mix(wall, 0xFFFF, 40));
     // window
+    Color frame = p.dark ? mix(p.fg, p.night, 60) : hex(0xb08a62);  // bare wood in a light room
     Color sky = night ? hex(0x141b3c) : hex(0x8fd3f4), low = night ? hex(0x2c3566) : hex(0xffd9a0);
-    cv.round(86, 34, 68, 54, 8, mix(p.fg, p.night, 60));
+    cv.round(86, 34, 68, 54, 8, frame);
     cv.round(90, 38, 60, 46, 5, sky);
     cv.round(90, 62, 60, 22, 5, low, 190);
     if (night) {
@@ -280,7 +286,7 @@ struct Nursery {
       cv.ellipse(cx, 60, 10, 4, 0xFFFF, 200);
       cv.ellipse(cx + 6, 57, 6, 4, 0xFFFF, 200);
     }
-    cv.rect(119, 38, 2, 46, mix(p.fg, p.night, 60));
+    cv.rect(119, 38, 2, 46, frame);
     // rug, seen at the same slant as the floor
     cv.ellipse(120, 180, 78, 30, mix(p.bad, floor, 130));
     cv.ellipse(120, 180, 66, 24, mix(p.accent, floor, 120));
@@ -300,7 +306,7 @@ struct Nursery {
     const Meter &m = meter[tool];
     float x = decorX(tool), f = left(m), y = tool == 4 ? 88 : 104;  // pi's light sits on the sill
     if (!cv.visible(34, 112)) return;
-    Color glass = mix(p.fg, p.night, 90), wood = hex(0x8a623f);
+    Color glass = p.dark ? mix(p.fg, p.night, 90) : mix(p.bg, p.fg, 70), wood = hex(0x8a623f);
     bool low = f >= 0 && f < 0.15f;
     if (focus == MAX_SESSIONS + tool) cv.glow(x, 82, 30, p.fg, 120);
     switch (tool) {

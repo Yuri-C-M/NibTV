@@ -134,4 +134,24 @@ int main(int, char **argv) {
   app.switchedAt = app.now;
   app.hold = 0;
   save(app, "13-toast");
+
+  // every built-in theme, on the screens that show its colours
+  app.now += 5000, app.switchedAt = 0, app.menu.editing = false;
+  h.rx = app.now;
+  h.s[0] = who("c", "Fix the watch games", "GPT 6.3-astra", SP_BOLT, ST_REPLY);
+  h.s[1] = who("a", "Build the TV miner", "Sonnet 5.6", SP_SPROUT, ST_WORKING);
+  h.s[2] = who("b", "Port DOOM", "Opus 5.6", SP_SPROUT, ST_DONE);
+  h.n = 3;
+  for (int i = 0; i < 90; i++) app.now += 33, h.rx = app.now, app.step();
+  app.stk.state = Stack::RUN, app.hop.state = Hop::READY;
+  for (int t = 0; t < THEME_COUNT; t++) {
+    app.set.theme = t + 1, app.applyTheme();
+    const int screens[] = {S_STATUS, S_NURSERY, S_HOP, S_STACK, S_SETTINGS};
+    for (int k = 0; k < 5; k++) {
+      app.screen = screens[k];
+      char name[32];
+      snprintf(name, sizeof name, "theme-%02d-%d", t, k);
+      save(app, name);
+    }
+  }
 }

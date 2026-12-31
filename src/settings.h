@@ -1,7 +1,7 @@
 // What can be changed from the board itself, and the screen that changes it.
 // One touch pad: a tap starts editing, then taps move down and a hold changes the value.
 #pragma once
-#include "nib.h"
+#include "themes.h"
 
 struct Settings {
   uint8_t brightness = 2;  // index into LEVELS
@@ -10,11 +10,13 @@ struct Settings {
   uint8_t slide = 1;       // index into SLIDE_SECONDS
   uint8_t screens = 0x3F;  // one bit per screen that is shown, settings excluded
   uint8_t sleep = 1;       // dim right down when the computer has been gone a while
+  uint8_t theme = 0;       // 0 follows the computer, otherwise THEMES[theme - 1]
   // New settings go at the end, so that saved ones still load.
 
   // Makes whatever was read from storage safe to use.
   void check() {
     brightness %= 4, night %= 2, flash %= 2, slide %= 4, sleep %= 2;
+    theme %= THEME_COUNT + 1;
     screens &= 0x3F;
     if (!screens) screens = 0x3F;
   }
@@ -31,7 +33,7 @@ struct Settings {
 };
 
 struct Menu {
-  static const int SCREENS = 6, ROWS = 5 + SCREENS + 1, VISIBLE = 5;
+  static const int SCREENS = 6, ROWS = 6 + SCREENS + 1, VISIBLE = 5;
   bool editing = false;
   int row = 0;
   uint32_t touched = 0;
@@ -42,21 +44,22 @@ struct Menu {
   bool change(Settings &s, uint32_t now) {
     touched = now;
     switch (row) {
-      case 0: s.brightness = (s.brightness + 1) % 4; break;
-      case 1: s.night ^= 1; break;
-      case 2: s.flash ^= 1; break;
-      case 3: s.slide = (s.slide + 1) % 4; break;
-      case 4: s.sleep ^= 1; break;
+      case 0: s.theme = (s.theme + 1) % (THEME_COUNT + 1); break;
+      case 1: s.brightness = (s.brightness + 1) % 4; break;
+      case 2: s.night ^= 1; break;
+      case 3: s.flash ^= 1; break;
+      case 4: s.slide = (s.slide + 1) % 4; break;
+      case 5: s.sleep ^= 1; break;
       case ROWS - 1: editing = false; return false;
       default: {
-        uint8_t next = s.screens ^ (1 << (row - 5));
+        uint8_t next = s.screens ^ (1 << (row - 6));
         if (next) s.screens = next;  // one screen always stays
       }
     }
     return true;
   }
   void draw(Canvas &cv, const Palette &p, const Settings &s, const char *const *names, const char *net) const {
-    cv.gradient(0, 240, p.bg, mix(p.bg, 0, 60));
+    cv.gradient(0, 240, p.bg, p.deep);
     cv.center(F_BODY, "Settings", 120, 12, p.fg);
     static const char *const bright[] = {"Low", "Medium", "High", "Max"};
     static const char *const slides[] = {"10 s", "20 s", "1 min", "5 min"};
@@ -70,13 +73,14 @@ struct Menu {
       char label[24];
       const char *value = "";
       bool toggle = false, set = false;
-      if (i == 0) snprintf(label, sizeof label, "Brightness"), value = bright[s.brightness];
-      else if (i == 1) snprintf(label, sizeof label, "Night dimming"), toggle = true, set = s.night;
-      else if (i == 2) snprintf(label, sizeof label, "Alert flash"), toggle = true, set = s.flash;
-      else if (i == 3) snprintf(label, sizeof label, "Slideshow"), value = slides[s.slide];
-      else if (i == 4) snprintf(label, sizeof label, "Sleep when away"), toggle = true, set = s.sleep;
+      if (i == 0) snprintf(label, sizeof label, "Theme"), value = s.theme ? THEMES[s.theme - 1].name : "Computer";
+      else if (i == 1) snprintf(label, sizeof label, "Brightness"), value = bright[s.brightness];
+      else if (i == 2) snprintf(label, sizeof label, "Night dimming"), toggle = true, set = s.night;
+      else if (i == 3) snprintf(label, sizeof label, "Alert flash"), toggle = true, set = s.flash;
+      else if (i == 4) snprintf(label, sizeof label, "Slideshow"), value = slides[s.slide];
+      else if (i == 5) snprintf(label, sizeof label, "Sleep when away"), toggle = true, set = s.sleep;
       else if (i == ROWS - 1) snprintf(label, sizeof label, "Done");
-      else snprintf(label, sizeof label, "Show %s", names[i - 5]), toggle = true, set = s.screens >> (i - 5) & 1;
+      else snprintf(label, sizeof label, "Show %s", names[i - 6]), toggle = true, set = s.screens >> (i - 6) & 1;
       cv.text(F_CAPTION, label, 24, y + 9, p.fg);
       if (toggle) {  // a switch
         cv.round(178, y + 6, 32, 16, 8, set ? p.good : mix(p.bg, p.fg, 60));

@@ -120,7 +120,8 @@ struct Hop {
     }
     return false;
   }
-  void draw(Canvas &cv, const Palette &p, int stage, uint32_t t) const {
+  void draw(Canvas &cv, const Palette &theme, int stage, uint32_t t) const {
+    const Palette p = theme.atNight();
     int sx = shake ? (int)(sinf(shake * 2.3f) * shake * 0.7f) : 0;
     Color horizon = mix(p.night, p.accent, 120);
     cv.gradient(0, GROUND, p.night, horizon);
@@ -180,9 +181,9 @@ struct Hop {
         cv.text(F_CAPTION, b, 208, 19, p.fg);
       }
     }
-    if (state == READY) gameCard(cv, p, "Hop", 0, best, false, true, "Tap to jump", t);
+    if (state == READY) gameCard(cv, theme, "Hop", 0, best, false, true, "Tap to jump", t);
     if (state == OVER) {
-      gameCard(cv, p, "Hop", score, best, newBest, false, "", t);
+      gameCard(cv, theme, "Hop", score, best, newBest, false, "", t);
       fx.draw(cv);
     }
   }
@@ -285,7 +286,8 @@ struct Stack {
     cv.rect(x, y, w, H - 1, c);
     cv.rect(x, y + H - 4, w, 3, mix(c, 0, 45));
   }
-  void draw(Canvas &cv, const Palette &p, uint32_t t) const {
+  void draw(Canvas &cv, const Palette &theme, uint32_t t) const {
+    const Palette p = theme.atNight();
     int high = n > 40 ? 40 : n;
     cv.gradient(0, 240, mix(p.night, 0, high * 4), mix(p.night, p.good, 130 - high * 3));
     for (int i = 0; i < high; i++) {  // stars come out as the tower grows
@@ -310,9 +312,9 @@ struct Stack {
         cv.center(F_BODY, b, 120, 78, p.warn);
       }
     } else if (state == READY) {
-      gameCard(cv, p, "Stack", 0, best, false, true, "Tap to drop", t);
+      gameCard(cv, theme, "Stack", 0, best, false, true, "Tap to drop", t);
     } else {
-      gameCard(cv, p, "Stack", score(), best, newBest, false, "", t);
+      gameCard(cv, theme, "Stack", score(), best, newBest, false, "", t);
       fx.draw(cv);
     }
   }
