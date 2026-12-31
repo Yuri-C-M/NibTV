@@ -135,6 +135,7 @@ struct App {
     cv.center(F_TITLE, head, 120, 140, wait ? pal.fg : col);
     if (!shown) {
       cv.center(F_CAPTION, online() ? "No sessions open" : "Waiting for the computer", 120, 182, pal.muted);
+      if (!online() && host.net[0]) cv.center(F_CAPTION, host.net, 120, 204, pal.muted);
       return;
     }
     for (int i = 0; i < shown && i < 3; i++) {

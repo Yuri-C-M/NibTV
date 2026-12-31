@@ -32,6 +32,21 @@ Set `NIB_PORT` if the bridge should use a different one.
 
 To go back: `esptool.py --port PORT write_flash 0 stock-backup.bin`.
 
+## Wi-Fi mode
+
+With the board still plugged into the computer, after installing:
+
+    .venv/bin/python host/wifi.py setup
+
+It asks for your network name and password (2.4 GHz only), sends them to the board over the
+cable and saves a shared key in `~/.config/nib/wifi.json`. After that the board can run from
+any USB charger within range. The bridge uses the cable when it is plugged into this computer
+and Wi-Fi when it is not. `wifi.py status`, `test` and `off` do what they say.
+
+Updates are encrypted and authenticated with AES-256-GCM, and a recorded one cannot be replayed.
+The Wi-Fi password and the key are stored unencrypted in the board's flash, so treat a board
+you give away, or a flash backup, as holding them; run `wifi.py off` first.
+
 ## Using it
 
 Hold the touch pad to change screen.
@@ -74,8 +89,8 @@ States: needs you, out of usage, error, stalled (no output for 4 minutes while t
 ## Privacy and what it changes
 
 The bridge reads session state, session titles, model names and usage figures from files on
-your computer and sends them to the board over USB. It reads logs that contain your
-conversations, but sends none of that text, and nothing goes over a network.
+your computer and sends them to the board over USB, or encrypted over your own network. It reads logs that contain your
+conversations, but sends none of that text. Nothing leaves your local network.
 
 `./setup.sh install` adds hooks and a status line to `~/.claude/settings.json` (a copy of the
 old file is kept beside it, and a status line you already have is left alone) and a `nib`
@@ -96,4 +111,4 @@ To support another tool, add a reader to `host/agents.py`.
 Pictures in `art/` (PNG or JPG, named `theme~title.png`, 26 at most) are used by the Frame
 screen. If red and blue look swapped on your panel: `.venv/bin/python tools/shot.py rgb`.
 
-Fonts and libraries: see [THIRD_PARTY.md](THIRD_PARTY.md).
+MIT licensed, see [LICENSE](LICENSE). Fonts and libraries: see [THIRD_PARTY.md](THIRD_PARTY.md).

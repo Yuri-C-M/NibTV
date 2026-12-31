@@ -4,6 +4,7 @@
 #include <LovyanGFX.hpp>
 #include <Preferences.h>
 #include "app.h"
+#include "wifi_link.h"
 
 struct Panel : lgfx::LGFX_Device {
   lgfx::Panel_ST7789 panel;
@@ -41,6 +42,7 @@ static Canvas canvas[2];   // one per processor core
 static Color *strips[2];    // two bands each; one is drawn while the other is sent
 static App app;
 static Preferences prefs;
+static WifiLink wifi;
 static uint32_t flashUntil = 0, frameMs = 0;
 
 static void backlight(uint8_t v) { ledcWrite(0, 255 - v); }
@@ -96,6 +98,33 @@ static void load() {
 }
 
 // ---- host link ----
+static void applyUpdate(const char *line);
+
+static void wifiReport() {
+  Serial.printf("WIFI name=%s ip=%s set=%d rssi=%d\n", wifi.name, WiFi.localIP().toString().c_str(), wifi.configured,
+                wifi.up() ? WiFi.RSSI() : 0);
+}
+// Only ever accepted over the cable.
+static void wifiCommand(const char *arg) {
+  while (*arg == ' ') arg++;
+  if (!strcmp(arg, "status")) return wifiReport();
+  if (!strcmp(arg, "off")) {
+    prefs.remove("ssid"), prefs.remove("pass"), prefs.remove("key");
+    Serial.println("WIFI forgotten");
+    delay(100);
+    ESP.restart();
+  }
+  JsonDocument d;
+  uint8_t key[32];
+  const char *ssid;
+  if (deserializeJson(d, arg) || !(ssid = d["ssid"]) || !WifiLink::unhex(d["key"], key, 32)) return;
+  prefs.putString("ssid", ssid);
+  prefs.putString("pass", d["pass"] | "");
+  prefs.putBytes("key", key, 32);
+  wifi.begin(prefs);
+  wifiReport();
+}
+
 static void handleLine(const char *line) {
   app.now = millis();
   if (!strcmp(line, "shot")) {  // dump the screen, for checking from the computer
@@ -123,6 +152,12 @@ static void handleLine(const char *line) {
                   touchRead(PIN_TOUCH), (unsigned)frameMs);
     return;
   }
+  if (!strncmp(line, "wifi", 4)) return wifiCommand(line + 4);
+  applyUpdate(line);
+}
+
+// The same update arrives by cable or by Wi-Fi.
+static void applyUpdate(const char *line) {
   JsonDocument d;
   if (deserializeJson(d, line)) return;
   Host &h = app.host;
@@ -254,6 +289,7 @@ void setup() {
   touchRead(PIN_TOUCH);  // the first read starts the driver, which resets the timing
   touchSetCycles(0x6000, 0x1000);
   load();
+  wifi.begin(prefs);
   app.art = (const Color *)artStart;
   randomSeed(esp_random());
   srand(esp_random());
@@ -261,6 +297,8 @@ void setup() {
 
 void loop() {
   readHost();
+  wifi.poll(applyUpdate);
+  app.host.net = !wifi.configured ? "" : wifi.up() ? wifi.name : "joining Wi-Fi";
   readTouch();
   static uint32_t tick = 0, second = 0, saved = 0;
   app.now = millis();

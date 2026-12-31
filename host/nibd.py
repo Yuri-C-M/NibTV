@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Sends this computer's state to Nib over USB, once a second."""
+"""Sends this computer's state to Nib once a second, by cable or Wi-Fi."""
 import json, os, pathlib, subprocess, time, tomllib
-import serial
 import agents
+import link
 
-PORT = os.environ.get("NIB_PORT", "/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0")
 THEME = pathlib.Path.home() / ".local/state/omarchy/current/theme/colors.toml"
 KEYS = ("background", "lighter_background", "foreground", "dark_foreground", "accent", "red", "green", "yellow")
 
@@ -94,22 +93,18 @@ def packed(sessions):
     return [{"i": s["id"][-12:], "t": s["tool"], "m": plain(s["model"], 15), "n": plain(s["name"], 27), "s": s["state"],
              "a": s["age"], "x": s["stage"], "u": s["usage"], "r": s["reset"]} for s in sessions]
 
-def open_port():
-    p = serial.Serial()
-    p.port, p.baudrate, p.timeout, p.write_timeout = PORT, 460800, 1, 2
-    p.dtr = p.rts = False  # leave the board's reset lines alone
-    p.exclusive = True
-    p.open()
-    return p
-
 def main():
-    port, last, tick, playing = None, cpu_times(), 0, ""
+    board, last, tick, playing = None, cpu_times(), 0, ""
     growth = Growth()
     while True:
         try:
-            if port is None:
-                port = open_port()
-                print("connected", flush=True)
+            # plugging the cable in takes over from Wi-Fi
+            if board and board.name == "Wi-Fi" and os.path.exists(link.PORT):
+                board.close()
+                board = None
+            if board is None:
+                board = link.connect()
+                print("connected over", board.name, flush=True)
             total, idle = cpu_times()
             cpu = round(100 * (1 - (idle - last[1]) / max(1, total - last[0])))
             last = (total, idle)
@@ -122,12 +117,11 @@ def main():
                    "temp": temperature(), "bat": battery(), "song": playing,
                    "name": read(THEME.parent.parent / "theme.name", ""),
                    "agents": packed(growth.stage(found, now)), "usage": agents.usage(found, now), "theme": theme()}
-            port.write((json.dumps(msg, separators=(",", ":")) + "\n").encode())
-            port.reset_input_buffer()
-        except (serial.SerialException, OSError) as e:
-            if port:
-                port.close()
-                port = None
+            board.send(json.dumps(msg, separators=(",", ":")))
+        except (OSError, ValueError, KeyError) as e:  # serial errors are OSErrors too
+            if board:
+                board.close()
+                board = None
             print("waiting for Nib:", e, flush=True)
             time.sleep(4)
         time.sleep(1)

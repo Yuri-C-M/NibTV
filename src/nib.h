@@ -69,6 +69,7 @@ struct Meter {
 static const int TOOLS = 5;
 struct Host {
   Meter meter[TOOLS];
+  const char *net = "";  // the board's Wi-Fi name, once it has one
   Session s[MAX_SESSIONS];
   int n = 0, cpu = 0, mem = 0, temp = 0, bat = -1;
   char song[64] = "", theme[24] = "retro-82";

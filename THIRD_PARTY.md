@@ -5,6 +5,7 @@
 | Adwaita Sans (based on Inter), rasterised | `src/fonts.h` | SIL Open Font License 1.1, `third_party/LICENSE` |
 | LovyanGFX | downloaded at build time | FreeBSD |
 | ArduinoJson | downloaded at build time | MIT |
+| cryptography (computer side) | installed by `setup.sh` | Apache 2.0 or BSD |
 | Board pin map | `src/main.cpp` | Facts documented by [areimel/esp32-project-template](https://github.com/areimel/esp32-project-template) |
 
 No wallpapers are included. `tools/crop_art.py` cuts them from the copy of Omarchy installed

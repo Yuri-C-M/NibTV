@@ -4,6 +4,7 @@ Stops the nib service while it runs and starts it again afterwards."""
 import json, pathlib, subprocess, sys, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "host"))
+import link
 import nibd
 
 CAST = [("claude", "Sonnet 5.6"), ("claude", "Opus 5.6"), ("codex", "GPT 6.3-astra"), ("copilot", "Copilot"),
@@ -30,12 +31,12 @@ def message(states, age):
 
 subprocess.run(["systemctl", "--user", "stop", "nib"])
 try:
-    port = nibd.open_port()
+    board = link.connect()
     time.sleep(2)
     for states in SCENES:
         print(", ".join(states), flush=True)
         for age in range(30):
-            port.write((json.dumps(message(states, age), separators=(",", ":")) + "\n").encode())
+            board.send(json.dumps(message(states, age), separators=(",", ":")))
             time.sleep(1)
 finally:
     subprocess.run(["systemctl", "--user", "start", "nib"])

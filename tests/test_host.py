@@ -1,9 +1,15 @@
 """Tests for the computer side, on made-up log files. Run: python3 -m unittest discover tests"""
-import json, os, pathlib, subprocess, sys, tempfile, time, unittest
+import json, os, pathlib, socket, struct, subprocess, sys, tempfile, threading, time, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "host"))
 import agents
+import link
+
+try:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+except ImportError:
+    AESGCM = None
 
 def stamp(t):
     return time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(t))
@@ -70,6 +76,31 @@ class Rules(unittest.TestCase):
     def test_a_window_that_has_reset_is_full_again(self):
         m = agents.meter("codex", (99, 100), (50, 10000), now=200)
         self.assertEqual((m["a"], m["b"], m["br"]), (0, 50, 163))
+
+@unittest.skipUnless(AESGCM, "needs the cryptography package")
+class WifiLink(unittest.TestCase):
+    def test_talks_to_a_stand_in_board(self):
+        key, challenge, heard = os.urandom(32), os.urandom(8), []
+        server = socket.create_server(("127.0.0.1", 0))
+
+        def board():
+            conn, _ = server.accept()
+            with conn:
+                conn.sendall(challenge)
+                for count in range(2):
+                    body = link.exactly(conn, struct.unpack(">H", link.exactly(conn, 2))[0])
+                    heard.append(AESGCM(key).decrypt(body[:12], body[12:], challenge + struct.pack(">I", count)))
+                    conn.sendall(b"\x01")
+
+        t = threading.Thread(target=board)
+        t.start()
+        w = link.Wifi({"key": key.hex(), "name": "no-such-board", "ip": "127.0.0.1", "port": server.getsockname()[1]})
+        w.send("one")
+        w.send("two")
+        t.join(5)
+        w.close()
+        server.close()
+        self.assertEqual(heard, [b"one", b"two"])
 
 if __name__ == "__main__":
     unittest.main()
